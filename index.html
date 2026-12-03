@@ -132,7 +132,6 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  /* Статистика */
   .stat-card {
     background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
     box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
@@ -395,13 +394,27 @@ function renderWeekView(){
   const container = $('weekViewContent'); container.innerHTML = '';
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
-  
-  const end = addDays(weekStart, 6);
-  const title = document.createElement('div');
-  title.style.cssText = 'font-size:16px; font-weight:700; margin-bottom:16px; text-align:center;';
-  title.textContent = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()]+' — '+end.getDate()+' '+MONTHS[end.getMonth()];
-  container.appendChild(title);
 
+  // 1. Добавляем навигацию (стрелки) на вкладку Неделя
+  const nav = document.createElement('div');
+  nav.className = 'week-nav';
+  nav.style.padding = '0 0 14px 0'; // Убираем лишние отступы
+  const end = addDays(weekStart, 6);
+  const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
+  const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
+  
+  nav.innerHTML = `
+    <button id="weekViewPrev">‹</button>
+    <span class="week-title">${t1} — ${t2}</span>
+    <button id="weekViewNext">›</button>
+  `;
+  container.appendChild(nav);
+
+  // Обработчики для стрелок
+  $('weekViewPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderWeekView(); };
+  $('weekViewNext').onclick = () => { weekStart = addDays(weekStart, 7); renderWeekView(); };
+
+  // 2. Рендерим список дней
   for (let i=0; i<7; i++){
     const d = addDays(weekStart, i); const ds = fmt(d);
     const dayAppointments = data.filter(s => s.date === ds && s.name).sort((a,b) => a.time.localeCompare(b.time));
@@ -436,7 +449,6 @@ function renderStats(){
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
   const todayStr = fmt(new Date());
   
-  // 1. Блок карточек "Сегодня" и "За месяц"
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
@@ -449,10 +461,9 @@ function renderStats(){
   cardMonth.innerHTML = `<div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div><div class="value">${monthSum} ₽</div>`;
   container.appendChild(cardMonth);
 
-  // 2. Навигация по неделям для статистики
   const statsNav = document.createElement('div');
   statsNav.className = 'week-nav';
-  statsNav.style.padding = '14px 0'; // Убираем боковые отступы, т.к. они есть у stats-view
+  statsNav.style.padding = '14px 0';
   const end = addDays(weekStart, 6);
   const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
   const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
@@ -464,7 +475,6 @@ function renderStats(){
   `;
   container.appendChild(statsNav);
 
-  // 3. Список дней этой недели
   const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
   weekList.innerHTML = '<h3>Доход за неделю</h3>';
   
@@ -490,15 +500,8 @@ function renderStats(){
   
   container.appendChild(weekList);
 
-  // 4. Обработчики кнопок навигации в статистике
-  $('statsPrev').onclick = () => {
-    weekStart = addDays(weekStart, -7);
-    renderStats(); // Перерисовываем только статистику
-  };
-  $('statsNext').onclick = () => {
-    weekStart = addDays(weekStart, 7);
-    renderStats(); // Перерисовываем только статистику
-  };
+  $('statsPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
+  $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
 loadFromSheet();
