@@ -2,428 +2,322 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0d0d0d">
-<title>Тренер — Расписание</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<title>FitTrainer — Расписание</title>
 <style>
-  :root{ --bg:#0d0d0d; --card:#1a1a1a; --card2:#242424; --accent:#00e5a0; --accent2:#00b37e; --text:#f5f5f5; --muted:#8a8a8a; --danger:#ff4d5e; --radius:16px; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-top:var(--safe-top);padding-bottom:calc(80px + var(--safe-bottom));overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
-  .app{max-width:520px;margin:0 auto;padding:0 16px 20px}
-  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
-  header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
-  header .sub{font-size:13px;color:var(--muted);margin-top:2px}
-  
-  /* Вернули красивую букву Т */
-  .avatar{
-    width:44px;height:44px;border-radius:50%;
-    background:linear-gradient(135deg,var(--accent),var(--accent2));
-    display:flex;align-items:center;justify-content:center;
-    font-weight:700;color:#05261b;font-size:18px;
-    position:relative;
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:#f4f5f7; color:#1a1a2e; min-height:100vh;
+    padding-bottom:30px;
   }
+  header {
+    background:linear-gradient(135deg,#1a1a2e,#16213e);
+    color:#fff; padding:20px 18px 16px; position:sticky; top:0; z-index:50;
+    box-shadow:0 2px 12px rgba(0,0,0,.15);
+  }
+  header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
+  header p { font-size:12px; opacity:.65; margin-top:3px; }
+
+  /* ==== Календарь недели ==== */
+  .week-nav {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px 8px; background:#fff;
+  }
+  .week-nav button {
+    background:#eef0f4; border:none; width:38px; height:38px; border-radius:12px;
+    font-size:18px; color:#1a1a2e; cursor:pointer; display:flex;
+    align-items:center; justify-content:center; transition:background .15s;
+  }
+  .week-nav button:active { background:#dfe3ea; }
+  .week-title { font-size:14px; font-weight:600; }
+
+  .week-days {
+    display:grid; grid-template-columns:repeat(7,1fr); gap:5px;
+    padding:8px 14px 14px; background:#fff;
+  }
+  .day-cell {
+    text-align:center; padding:7px 2px; border-radius:12px; cursor:pointer;
+    transition:background .15s; position:relative;
+  }
+  .day-cell .dow { font-size:10px; text-transform:uppercase; color:#8a90a2; font-weight:600; }
+  .day-cell .num {
+    font-size:16px; font-weight:700; margin-top:3px; color:#1a1a2e;
+    width:30px; height:30px; line-height:30px; margin:3px auto 0; border-radius:50%;
+  }
+  .day-cell.today .num { color:#e94560; }
+  .day-cell.active { background:#1a1a2e; }
+  .day-cell.active .dow { color:rgba(255,255,255,.6); }
+  .day-cell.active .num { background:#e94560; color:#fff; }
+  .day-cell .dot {
+    width:5px; height:5px; border-radius:50%; background:#e94560;
+    margin:3px auto 0;
+  }
+  .day-cell.active .dot { background:#fff; }
+
+  /* ==== Сетка времени ==== */
+  .section { padding:18px 18px 0; }
+  .section-head {
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+  }
+  .section-head h2 { font-size:15px; font-weight:700; }
+
+  .time-grid {
+    display:flex; flex-direction:column; gap:8px;
+  }
+
+  .time-slot {
+    display:flex; align-items:stretch; background:#fff; border-radius:14px;
+    box-shadow:0 2px 6px rgba(20,25,45,.04); overflow:hidden;
+    min-height:52px;
+  }
+
+  .time-label {
+    width:65px; background:#fafbfc; display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700; color:#1a1a2e; border-right:1px solid #eef0f4;
+    flex-shrink:0;
+  }
+
+  .time-content {
+    flex:1; display:flex; align-items:center; padding:0 14px;
+    cursor:pointer; transition:background .15s;
+  }
+  .time-content:active { background:#f4f6fa; }
   
-  .sync-dot{position:absolute;bottom:0px;right:0px;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);background:#666;transition:.3s}
-  .sync-dot.online{background:var(--accent)} .sync-dot.offline{background:var(--danger)}
+  .time-content .name { font-size:14px; font-weight:600; color:#1a1a2e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .time-content .empty-text { font-size:13px; color:#c3c7d1; font-style:italic; }
   
-  .tabs{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:16px}
-  .tabs button{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-size:14px;font-weight:600;border-radius:10px}
-  .tabs button.active{background:var(--card2);color:var(--text)}
-  .view{display:none} .view.active{display:block}
-  .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .week-nav .month{font-size:15px;font-weight:600;text-transform:capitalize}
-  .nav-btns{display:flex;gap:8px}
-  .nav-btns button{width:36px;height:36px;border-radius:12px;border:none;background:var(--card);color:var(--text);font-size:16px}
-  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:22px}
-  .day{background:var(--card);border-radius:14px;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid transparent}
-  .day .dow{font-size:10px;color:var(--muted);text-transform:uppercase}
-  .day .num{font-size:16px;font-weight:600}
-  .day .dots{height:5px;display:flex;gap:3px}
-  .day .dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
-  .day.today{border-color:#3a3a3a} .day.selected{background:linear-gradient(135deg,var(--accent),var(--accent2))}
-  .day.selected .dow,.day.selected .num{color:#05261b} .day.selected .dot{background:#05261b}
-  .section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-  .section-title h2{font-size:17px;font-weight:600} .section-title span{font-size:13px;color:var(--muted)}
-  .empty{text-align:center;padding:40px 20px;color:var(--muted);background:var(--card);border-radius:var(--radius);font-size:14px;line-height:1.5}
-  .empty .icon{font-size:34px;display:block;margin-bottom:10px;opacity:.6}
-  .class-card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:10px;display:flex;gap:12px;border-left:3px solid var(--accent)}
-  .class-card:active{background:var(--card2)}
-  .class-time{font-size:14px;font-weight:700;color:var(--accent);min-width:52px;padding-top:2px}
-  .class-body{flex:1;min-width:0} .class-body h3{font-size:15px;font-weight:600;margin-bottom:3px}
-  .class-body .meta{font-size:13px;color:var(--muted);display:flex;gap:6px;margin-bottom:8px}
-  .class-body .meta b{color:var(--text);font-weight:500}
-  .clients-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-  .client-chip{display:flex;justify-content:space-between;background:var(--card2);border-radius:10px;padding:9px 12px;font-size:14px}
-  .client-chip .x{color:var(--danger);font-size:16px;padding:2px 6px;font-weight:600}
-  .client-chip .edit-hint{color:var(--muted);font-size:11px;margin-left:6px}
-  .class-actions{display:flex;gap:8px;margin-top:10px}
-  .class-actions button{flex:1;padding:9px;border-radius:10px;border:none;font-size:13px;font-weight:600}
-  .btn-add{background:rgba(0,229,160,.13);color:var(--accent)}
-  .btn-del{background:rgba(255,77,94,.12);color:var(--danger);flex:0 0 44px!important}
-  .week-section{margin-bottom:20px}
-  .week-section h3{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
-  .week-section h3.today-h{color:var(--accent)}
-  .week-section .day-badge{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(0,229,160,.13);color:var(--accent)}
-  .week-compact{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;margin-bottom:8px;border-left:3px solid var(--accent)}
-  .week-compact .wc-time{font-weight:700;color:var(--accent);min-width:48px;font-size:14px}
-  .week-compact .wc-body{flex:1;min-width:0} .week-compact .wc-body h4{font-size:14px;font-weight:600;margin-bottom:2px}
-  .week-compact .wc-body .wc-meta{font-size:12px;color:var(--muted)}
-  .week-compact .wc-clients{font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap}
-  .week-empty{text-align:center;padding:20px;color:var(--muted);font-size:13px;background:var(--card);border-radius:14px}
-  .fab{position:fixed;right:calc(50% - 260px + 16px);bottom:calc(24px + var(--safe-bottom));width:58px;height:58px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05261b;font-size:30px;box-shadow:0 8px 24px rgba(0,229,160,.35);display:flex;align-items:center;justify-content:center;z-index:50}
-  @media(max-width:520px){.fab{right:16px}}
-  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:100}
-  .overlay.active{display:flex}
-  .sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));animation:up .25s ease}
-  @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
-  .sheet h3{font-size:19px;margin-bottom:16px}
-  .field{margin-bottom:14px} .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
-  .field input,.field select{width:100%;background:var(--card2);border:1px solid #333;border-radius:12px;padding:13px 14px;font-size:16px;color:var(--text);outline:none}
-  .field input:focus,.field select:focus{border-color:var(--accent)}
-  .sheet .actions{display:flex;gap:10px;margin-top:20px}
-  .sheet .actions button{flex:1;padding:15px;border-radius:14px;border:none;font-size:16px;font-weight:600}
-  .btn-cancel{background:var(--card2);color:var(--text)}
-  .btn-save{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05261b}
-  .toast{position:fixed;bottom:calc(100px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:#fff;color:#000;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:600;opacity:0;transition:.3s;z-index:200;pointer-events:none;white-space:nowrap}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Поле ввода */
+  .time-content input {
+    width:100%; border:none; background:transparent; font-size:15px; font-weight:600;
+    font-family:inherit; color:#1a1a2e; outline:none; padding:5px 0;
+  }
+  .time-content input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
+
+  .del-btn {
+    background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
+    padding:0 14px; display:flex; align-items:center; justify-content:center;
+  }
+  .del-btn:active { color:#e94560; }
+
+  .toast {
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#1a1a2e; color:#fff; padding:11px 22px; border-radius:24px;
+    font-size:13px; font-weight:600; opacity:0; pointer-events:none;
+    transition:all .3s; z-index:90; white-space:nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div>
-      <h1>Расписание</h1>
-      <div class="sub" id="todaySub"></div>
-    </div>
-    <div class="avatar">
-      Т
-      <div class="sync-dot" id="syncDot" title="Статус синхронизации"></div>
-    </div>
-  </header>
 
-  <div class="tabs">
-    <button id="tabDay" class="active">День</button>
-    <button id="tabWeek">Вся неделя</button>
-  </div>
+<header>
+  <h1>FitTrainer</h1>
+  <p>Расписание на день</p>
+</header>
 
-  <div class="view active" id="viewDay">
-    <div class="week-nav">
-      <div class="month" id="monthLabel"></div>
-      <div class="nav-btns"><button id="prevWeek">‹</button><button id="nextWeek">›</button></div>
-    </div>
-    <div class="week" id="weekGrid"></div>
-    <div class="section-title"><h2 id="dayTitle"></h2><span id="dayCount"></span></div>
-    <div id="classesList"></div>
-  </div>
-
-  <div class="view" id="viewWeek">
-    <div class="week-nav">
-      <div class="month" id="monthLabelW"></div>
-      <div class="nav-btns"><button id="prevWeekW">‹</button><button id="nextWeekW">›</button></div>
-    </div>
-    <div id="weekOverview"></div>
-  </div>
+<div class="week-nav">
+  <button id="prevWeek" aria-label="Предыдущая неделя">‹</button>
+  <span class="week-title" id="weekTitle"></span>
+  <button id="nextWeek" aria-label="Следующая неделя">›</button>
 </div>
 
-<button class="fab" id="fabAdd">+</button>
+<div class="week-days" id="weekDays"></div>
 
-<div class="overlay" id="overlay">
-  <div class="sheet">
-    <h3 id="sheetTitle">Новое занятие</h3>
-    <div class="field"><label>Название / клиент</label><input type="text" id="inpName" placeholder="Например: Персональная тренировка"></div>
-    <div class="field"><label>Дата</label><input type="date" id="inpDate"></div>
-    <div class="field"><label>Время</label><input type="time" id="inpTime" value="10:00"></div>
-    <div class="field">
-      <label>Длительность (мин)</label>
-      <select id="inpDur"><option value="30">30 мин</option><option value="45">45 мин</option><option value="60" selected>60 мин</option><option value="90">90 мин</option></select>
-    </div>
-    <div class="actions"><button class="btn-cancel" id="cancelBtn">Отмена</button><button class="btn-save" id="saveBtn">Сохранить</button></div>
+<div class="section">
+  <div class="section-head">
+    <h2 id="dayLabel">Расписание</h2>
   </div>
-</div>
-
-<div class="overlay" id="clientOverlay">
-  <div class="sheet">
-    <h3 id="clientSheetTitle">Записать клиента</h3>
-    <div class="field"><label>Имя клиента</label><input type="text" id="clientName" placeholder="Введите имя"></div>
-    <div class="actions"><button class="btn-cancel" id="clientCancel">Отмена</button><button class="btn-save" id="clientSave">Готово</button></div>
+  <div class="time-grid" id="timeGrid">
+    <!-- Сюда будут генерироваться слоты с 10:00 до 19:00 -->
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyC9IBNxCFKX-CNv1POWYyGgooW_syOn-Hc",
-  authDomain: "fits-46f8d.firebaseapp.com",
-  projectId: "fits-46f8d",
-  storageBucket: "fits-46f8d.firebasestorage.app",
-  messagingSenderId: "959307365750",
-  appId: "1:959307365750:web:4bba05f78461142d5b4e57"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const docRef = doc(db, "trainer", "schedule");
-
-onSnapshot(docRef, (snap) => {
-  const dot = document.getElementById('syncDot');
-  if (dot) { dot.classList.remove('offline'); dot.classList.add('online'); }
-  if (snap.exists()) {
-    window.appData = snap.data();
-    if (window.renderAll) window.renderAll();
-  } else {
-    setDoc(docRef, { classes: [] });
-  }
-}, (err) => {
-  const dot = document.getElementById('syncDot');
-  if (dot) { dot.classList.remove('online'); dot.classList.add('offline'); }
-});
-
-window.saveToCloud = async function(data) {
-  try { await setDoc(docRef, data); } catch(e) { console.error(e); }
-};
-</script>
-
 <script>
 (function(){
-  window.appData = { classes: [] };
-  let selectedDate = toISO(new Date());
-  let editingClassId = null;
-  let currentClassId = null;
-  let editingClientIdx = null;
-  let currentTab = 'day';
-  let weekViewStart = getWeekStart(selectedDate);
-
-  function save(){ if (window.saveToCloud) window.saveToCloud(window.appData); }
-  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-  function toISO(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-  function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
-  function fmtDate(s){ return parseISO(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'}); }
-  function getWeekStart(dateStr){
-    const d = parseISO(dateStr); const dow = (d.getDay()+6)%7;
-    const start = new Date(d); start.setDate(d.getDate()-dow); return toISO(start);
-  }
-  function addDays(iso, n){ const d = parseISO(iso); d.setDate(d.getDate()+n); return toISO(d); }
-
-  document.getElementById('tabDay').onclick = ()=> setTab('day');
-  document.getElementById('tabWeek').onclick = ()=> setTab('week');
-  function setTab(t){
-    currentTab = t;
-    document.getElementById('tabDay').classList.toggle('active', t==='day');
-    document.getElementById('tabWeek').classList.toggle('active', t==='week');
-    document.getElementById('viewDay').classList.toggle('active', t==='day');
-    document.getElementById('viewWeek').classList.toggle('active', t==='week');
-    renderAll();
+  const DOW = ['пн','вт','ср','чт','пт','сб','вс'];
+  const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  
+  // Генерируем часы с 10 до 19
+  const HOURS = [];
+  for(let i=10; i<=19; i++) {
+    HOURS.push(String(i).padStart(2,'0') + ':00');
   }
 
-  function renderWeekStrip(){
-    const start = getWeekStart(selectedDate);
-    const grid = document.getElementById('weekGrid');
-    grid.innerHTML = '';
-    const todayISO = toISO(new Date());
-    const dows = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  let weekStart = getMonday(new Date());
+  let selectedDate = fmt(new Date());
+  let data = load(); // Загрузка из localStorage
 
-    for(let i=0;i<7;i++){
-      const iso = addDays(start, i);
-      const d = parseISO(iso);
-      const count = window.appData.classes ? window.appData.classes.filter(c=>c.date===iso).length : 0;
+  const $ = id => document.getElementById(id);
+
+  function getMonday(d){
+    const x = new Date(d);
+    x.setHours(0,0,0,0);
+    const day = (x.getDay()+6)%7;
+    x.setDate(x.getDate()-day);
+    return x;
+  }
+  function fmt(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${dd}`;
+  }
+  function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+  function load(){
+    try {
+      const raw = localStorage.getItem('fitTrainerData');
+      // Если данных нет, возвращаем пустой массив, без демо-записей
+      return raw ? JSON.parse(raw) : [];
+    } catch(e){ return []; }
+  }
+  
+  function save(){ 
+    localStorage.setItem('fitTrainerData', JSON.stringify(data)); 
+  }
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+
+  // ===== Рендер календаря =====
+  function renderWeek(){
+    const daysEl = $('weekDays');
+    daysEl.innerHTML = '';
+    const todayStr = fmt(new Date());
+
+    for (let i=0;i<7;i++){
+      const d = addDays(weekStart, i);
+      const ds = fmt(d);
+      const hasSlots = data.some(s=>s.date===ds && s.name);
       const el = document.createElement('div');
-      el.className = 'day';
-      if(iso===todayISO) el.classList.add('today');
-      if(iso===selectedDate) el.classList.add('selected');
-      el.innerHTML = `<span class="dow">${dows[i]}</span><span class="num">${d.getDate()}</span><span class="dots">${count? '<span class="dot"></span>'.repeat(Math.min(count,3)) : ''}</span>`;
-      el.onclick = ()=>{ selectedDate = iso; renderAll(); };
-      grid.appendChild(el);
+      el.className = 'day-cell'
+        + (ds===todayStr ? ' today' : '')
+        + (ds===selectedDate ? ' active' : '');
+      el.innerHTML = `<div class="dow">${DOW[i]}</div>
+                      <div class="num">${d.getDate()}</div>
+                      <div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
+      el.onclick = ()=>{ selectedDate = ds; renderWeek(); renderGrid(); };
+      daysEl.appendChild(el);
     }
 
-    const end = addDays(start, 6);
-    const s = parseISO(start), e = parseISO(end);
-    const mLbl = s.getMonth()===e.getMonth() ? s.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}) : s.toLocaleDateString('ru-RU',{month:'short'}) + ' – ' + e.toLocaleDateString('ru-RU',{month:'short',year:'numeric'});
-    document.getElementById('monthLabel').textContent = mLbl;
-    document.getElementById('monthLabelW').textContent = mLbl;
+    const end = addDays(weekStart, 6);
+    const sameMonth = weekStart.getMonth()===end.getMonth();
+    const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
+    const t2 = sameMonth ? end.getDate()+' '+MONTHS[end.getMonth()] : end.getDate()+' '+MONTHS[end.getMonth()];
+    $('weekTitle').textContent = t1 + ' — ' + t2;
+
+    $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); };
+    $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); };
   }
 
-  function renderDayClasses(){
-    const list = document.getElementById('classesList');
-    const items = (window.appData.classes || []).filter(c=>c.date===selectedDate).sort((a,b)=> a.time.localeCompare(b.time));
-    document.getElementById('dayTitle').textContent = fmtDate(selectedDate);
-    document.getElementById('dayCount').textContent = items.length ? items.length + ' ' + plural(items.length,'занятие','занятия','занятий') : '';
+  // ===== Рендер сетки времени 10:00 - 19:00 =====
+  function renderGrid(){
+    const d = new Date(selectedDate+'T00:00:00');
+    $('dayLabel').textContent = 'Расписание · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 
-    if(!items.length){
-      list.innerHTML = `<div class="empty"><span class="icon">📅</span>На этот день пока нет занятий.<br>Нажмите «+», чтобы добавить.</div>`;
-      return;
-    }
-    list.innerHTML = '';
-    items.forEach(c=> list.appendChild(buildClassCard(c)));
-  }
+    const grid = $('timeGrid');
+    grid.innerHTML = '';
 
-  function buildClassCard(c){
-    const card = document.createElement('div');
-    card.className = 'class-card';
-    const clientsHtml = c.clients && c.clients.length ? `<div class="clients-list">${c.clients.map((n,idx)=>
-          `<div class="client-chip" data-edit-client="${c.id}" data-idx="${idx}"><span>${esc(n)} <span class="edit-hint">✎</span></span><span class="x" data-remove-client="${c.id}" data-idx="${idx}">✕</span></div>`).join('')}</div>` : '';
-    card.innerHTML = `<div class="class-time">${c.time}</div><div class="class-body">
-        <h3>${esc(c.name)}</h3>
-        <div class="meta">${c.duration} мин · <b>${c.clients ? c.clients.length : 0}</b> ${plural(c.clients ? c.clients.length : 0,'клиент','клиента','клиентов')}</div>
-        ${clientsHtml}
-        <div class="class-actions"><button class="btn-add" data-add="${c.id}">+ Записать</button><button class="btn-del" data-del="${c.id}">✕</button></div>
-      </div>`;
-    card.addEventListener('click', (e)=>{ if(e.target.closest('button') || e.target.closest('[data-edit-client]') || e.target.closest('[data-remove-client]')) return; openClassModal(c.id); });
-    return card;
-  }
+    HOURS.forEach(time => {
+      // Ищем, есть ли запись на это время
+      const appointment = data.find(s => s.date === selectedDate && s.time === time);
+      
+      const slotEl = document.createElement('div');
+      slotEl.className = 'time-slot';
+      
+      // Левая часть - время
+      const timeLabel = document.createElement('div');
+      timeLabel.className = 'time-label';
+      timeLabel.textContent = time;
+      slotEl.appendChild(timeLabel);
 
-  function renderWeekOverview(){
-    const wrap = document.getElementById('weekOverview');
-    wrap.innerHTML = '';
-    const start = weekViewStart;
-    const todayISO = toISO(new Date());
-    const dows = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
-    let total = 0;
+      // Правая часть - имя (ввод или текст)
+      const content = document.createElement('div');
+      content.className = 'time-content';
+      
+      if (appointment) {
+        // Если запись есть, показываем инпут для редактирования
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = appointment.name || '';
+        input.placeholder = 'Имя клиента';
+        
+        // Сохраняем при потере фокуса
+        input.onblur = () => {
+          const newName = input.value.trim();
+          if (newName) {
+            appointment.name = newName;
+            save();
+            renderWeek(); // Обновляем точки на календаре
+          } else {
+            // Если стерли имя - удаляем запись
+            data = data.filter(s => s.id !== appointment.id);
+            save();
+            renderWeek();
+            renderGrid();
+          }
+        };
+        
+        // Сохраняем по нажатию Enter
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') input.blur();
+        };
 
-    for(let i=0;i<7;i++){
-      const iso = addDays(start, i);
-      const items = (window.appData.classes || []).filter(c=>c.date===iso).sort((a,b)=> a.time.localeCompare(b.time));
-      total += items.length;
-
-      const sec = document.createElement('div');
-      sec.className = 'week-section';
-      const isToday = iso===todayISO;
-      const dateLabel = parseISO(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
-      const h = document.createElement('h3');
-      if(isToday) h.classList.add('today-h');
-      h.innerHTML = `${dows[i]}, ${dateLabel} ${isToday?'<span class="day-badge">Сегодня</span>':''}`;
-      sec.appendChild(h);
-
-      if(!items.length){
-        const e = document.createElement('div'); e.className = 'week-empty'; e.textContent = 'Нет занятий'; sec.appendChild(e);
+        content.appendChild(input);
+        
+        // Кнопка удаления
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-btn';
+        delBtn.innerHTML = '×';
+        delBtn.onclick = (e) => {
+          e.stopPropagation(); // Чтобы не фокусировать инпут
+          if (confirm('Удалить запись?')) {
+            data = data.filter(s => s.id !== appointment.id);
+            save();
+            renderWeek();
+            renderGrid();
+            toast('Запись удалена');
+          }
+        };
+        slotEl.appendChild(content);
+        slotEl.appendChild(delBtn);
+        
+        // Фокусируемся сразу, если запись пустая (только что создали)
+        if (!appointment.name) {
+          setTimeout(() => input.focus(), 50);
+        }
       } else {
-        items.forEach(c=>{
-          const row = document.createElement('div');
-          row.className = 'week-compact';
-          const cnt = c.clients ? c.clients.length : 0;
-          row.innerHTML = `<div class="wc-time">${c.time}</div><div class="wc-body"><h4>${esc(c.name)}</h4><div class="wc-meta">${c.duration} мин · ${cnt} ${plural(cnt,'клиент','клиента','клиентов')}${c.clients && c.clients.length ? ': '+c.clients.map(esc).join(', ') : ''}</div></div><div class="wc-clients">${cnt} 👤</div>`;
-          row.onclick = ()=>{ openClassModal(c.id); };
-          sec.appendChild(row);
-        });
+        // Если записи нет, показываем подсказку
+        content.innerHTML = '<span class="empty-text">Свободно</span>';
+        content.onclick = () => {
+          // Создаем новую запись при клике
+          const newId = 's' + Math.random().toString(36).slice(2,9);
+          data.push({
+            id: newId,
+            date: selectedDate,
+            time: time,
+            name: '' // Пустое имя, пользователь введет сам
+          });
+          save();
+          renderGrid(); // Перерисовываем, чтобы появился инпут
+        };
+        slotEl.appendChild(content);
       }
-      wrap.appendChild(sec);
-    }
-    if(total===0){ wrap.innerHTML = `<div class="empty"><span class="icon">📆</span>На этой неделе нет занятий.<br>Нажмите «+», чтобы добавить первое.</div>`; }
+
+      grid.appendChild(slotEl);
+    });
   }
 
-  function plural(n, one, few, many){
-    const m10=n%10, m100=n%100;
-    if(m10===1 && m100!==11) return one;
-    if(m10>=2 && m10<=4 && (m100<10||m100>=20)) return few;
-    return many;
-  }
-  function esc(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-
-  window.renderAll = function(){
-    if(!window.appData.classes) window.appData.classes = [];
-    renderWeekStrip();
-    if(currentTab==='day') renderDayClasses(); else renderWeekOverview();
-  };
-  function renderAll(){ window.renderAll(); }
-
-  document.getElementById('prevWeek').onclick = ()=>{ selectedDate = addDays(selectedDate,-7); renderAll(); };
-  document.getElementById('nextWeek').onclick = ()=>{ selectedDate = addDays(selectedDate, 7); renderAll(); };
-  document.getElementById('prevWeekW').onclick = ()=>{ weekViewStart = addDays(weekViewStart,-7); renderAll(); };
-  document.getElementById('nextWeekW').onclick = ()=>{ weekViewStart = addDays(weekViewStart, 7); renderAll(); };
-
-  const overlay = document.getElementById('overlay');
-  const sheetTitle = document.getElementById('sheetTitle');
-
-  function openClassModal(id){
-    editingClassId = id || null;
-    if(id){
-      const c = window.appData.classes.find(x=>x.id===id); if(!c) return;
-      sheetTitle.textContent = 'Редактировать занятие';
-      document.getElementById('inpName').value = c.name;
-      document.getElementById('inpDate').value = c.date;
-      document.getElementById('inpTime').value = c.time;
-      document.getElementById('inpDur').value = String(c.duration);
-    } else {
-      sheetTitle.textContent = 'Новое занятие';
-      document.getElementById('inpName').value = '';
-      document.getElementById('inpDate').value = selectedDate;
-      document.getElementById('inpTime').value = '10:00';
-      document.getElementById('inpDur').value = '60';
-    }
-    overlay.classList.add('active');
-    setTimeout(()=>document.getElementById('inpName').focus(),250);
-  }
-
-  document.getElementById('fabAdd').onclick = ()=> openClassModal(null);
-  document.getElementById('cancelBtn').onclick = ()=> overlay.classList.remove('active');
-  overlay.onclick = e=>{ if(e.target===overlay) overlay.classList.remove('active'); };
-
-  document.getElementById('saveBtn').onclick = ()=>{
-    const name = document.getElementById('inpName').value.trim();
-    const date = document.getElementById('inpDate').value;
-    const time = document.getElementById('inpTime').value;
-    const duration = Number(document.getElementById('inpDur').value);
-    if(!name || !date){ showToast('Заполните поля'); return; }
-
-    if(editingClassId){
-      const c = window.appData.classes.find(x=>x.id===editingClassId);
-      if(c){ c.name=name; c.date=date; c.time=time; c.duration=duration; }
-      showToast('Занятие обновлено');
-    } else {
-      window.appData.classes.push({id:uid(), date, time, duration, name, clients:[]});
-      showToast('Занятие добавлено');
-    }
-    save(); selectedDate = date; overlay.classList.remove('active'); renderAll();
-  };
-
-  document.getElementById('classesList').addEventListener('click', e=>{
-    const removeClient = e.target.closest('[data-remove-client]');
-    if(removeClient){ e.stopPropagation(); const c = window.appData.classes.find(x=>x.id===removeClient.dataset.removeClient); if(c){ c.clients.splice(Number(removeClient.dataset.idx),1); save(); renderAll(); } return; }
-    const editClient = e.target.closest('[data-edit-client]');
-    if(editClient){ e.stopPropagation(); openClientModal(editClient.dataset.editClient, Number(editClient.dataset.idx)); return; }
-    const addBtn = e.target.closest('[data-add]');
-    if(addBtn){ e.stopPropagation(); openClientModal(addBtn.dataset.add, null); return; }
-    const delBtn = e.target.closest('[data-del]');
-    if(delBtn){ e.stopPropagation(); const id = delBtn.dataset.del; const cls = window.appData.classes.find(c=>c.id===id); if(confirm(`Удалить занятие «${cls.name}»?`)){ window.appData.classes = window.appData.classes.filter(c=>c.id!==id); save(); renderAll(); showToast('Удалено'); } }
-  });
-
-  const clientOverlay = document.getElementById('clientOverlay');
-  const clientSheetTitle = document.getElementById('clientSheetTitle');
-
-  function openClientModal(classId, editIdx){
-    currentClassId = classId; editingClientIdx = editIdx;
-    const c = window.appData.classes.find(x=>x.id===classId); if(!c) return;
-    if(editIdx!==null && editIdx!==undefined){ clientSheetTitle.textContent = 'Переименовать'; document.getElementById('clientName').value = c.clients[editIdx]; }
-    else { clientSheetTitle.textContent = 'Записать клиента'; document.getElementById('clientName').value = ''; }
-    clientOverlay.classList.add('active');
-    setTimeout(()=>document.getElementById('clientName').focus(),250);
-  }
-
-  document.getElementById('clientCancel').onclick = ()=> clientOverlay.classList.remove('active');
-  clientOverlay.onclick = e=>{ if(e.target===clientOverlay) clientOverlay.classList.remove('active'); };
-  document.getElementById('clientSave').onclick = ()=>{
-    const name = document.getElementById('clientName').value.trim();
-    if(!name){ showToast('Введите имя'); return; }
-    const c = window.appData.classes.find(x=>x.id===currentClassId);
-    if(c){
-      if(editingClientIdx!==null && editingClientIdx!==undefined){ c.clients[editingClientIdx] = name; }
-      else { c.clients.push(name); }
-      save(); renderAll();
-    }
-    clientOverlay.classList.remove('active');
-  };
-
-  let toastTimer;
-  function showToast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'),1800); }
-
-  // Инициализация
-  document.getElementById('todaySub').textContent = new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
-  window.renderAll();
+  // Запуск
+  renderWeek();
+  renderGrid();
 })();
 </script>
 </body>
