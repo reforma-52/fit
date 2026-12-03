@@ -15,9 +15,9 @@
     padding-bottom:20px;
   }
   
-  /* Увеличили ширину до 800px для ПК */
+  /* Ширина 600px: уже не полоска, но и не на весь экран */
   .app-container {
-    max-width: 800px; 
+    max-width: 600px; 
     margin: 0 auto; background: #f4f5f7;
     min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1);
     position: relative; overflow-x: hidden;
@@ -75,14 +75,11 @@
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
 
-  /* Сетка: на телефоне 1 колонка, на ПК 2 колонки */
+  /* Всегда одна колонка */
   .time-grid { 
-    display:grid; 
-    grid-template-columns: 1fr; 
+    display:flex; 
+    flex-direction:column; 
     gap:10px; 
-  }
-  @media (min-width: 700px) {
-    .time-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   }
 
   .slot {
@@ -128,7 +125,6 @@
   }
   .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
 
-  /* Вкладка Неделя и Статистика (тоже расширим для ПК) */
   .week-view, .stats-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
