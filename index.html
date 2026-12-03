@@ -20,15 +20,19 @@
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
 
+  /* ==== Вкладки ==== */
   .tabs { display:flex; background:#fff; border-bottom:1px solid #eef0f4; }
   .tab {
     flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600;
     color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent;
+    transition:all .2s;
   }
   .tab.active { color:#1a1a2e; border-bottom-color:#e94560; }
+
   .view { display:none; }
   .view.active { display:block; }
 
+  /* ==== Навигация по неделям ==== */
   .week-nav {
     display:flex; align-items:center; justify-content:space-between;
     padding:14px 18px 8px; background:#fff;
@@ -60,6 +64,7 @@
   .day-cell .dot { width:5px; height:5px; border-radius:50%; background:#e94560; margin:3px auto 0; }
   .day-cell.active .dot { background:#fff; }
 
+  /* ==== Сетка занятий ==== */
   .section { padding:18px 18px 0; }
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
@@ -68,27 +73,23 @@
 
   .slot {
     background:#fff; border-radius:16px; padding:14px 15px; 
-    display:flex; align-items:center; gap:13px;
+    display:flex; flex-wrap:wrap; align-items:center; gap:13px;
     box-shadow:0 2px 8px rgba(20,25,45,.06);
-    min-height:60px;
   }
   
-  /* Время теперь инпут */
   .slot .time-input {
     font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none;
     background:transparent; font-family:inherit; outline:none; cursor:pointer;
     -webkit-appearance: none; appearance: none;
   }
-  .slot .time-input::-webkit-calendar-picker-indicator {
-    display: none; /* убираем иконку календаря, чтобы было чисто */
-  }
+  .slot .time-input::-webkit-calendar-picker-indicator { display: none; }
   
   .slot .info { flex:1; min-width:0; }
-  .slot .info input {
+  .slot .info input.name-input {
     width:100%; border:none; background:transparent; font-size:14px; font-weight:600;
     font-family:inherit; color:#1a1a2e; outline:none; padding:5px 0;
   }
-  .slot .info input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
+  .slot .info input.name-input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
 
   .status {
     font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px;
@@ -102,19 +103,49 @@
   }
   .slot .del:active { color:#e94560; }
 
+  /* Поле для суммы */
+  .price-wrap {
+    display:flex; align-items:center; gap:4px; background:#f4f6fa;
+    padding:4px 10px; border-radius:8px; margin-top:8px; width:100%;
+  }
+  .price-wrap span { font-size:12px; color:#8a90a2; font-weight:600; }
+  .price-wrap input {
+    border:none; background:transparent; font-size:14px; font-weight:700;
+    color:#1a1a2e; outline:none; width:80px; font-family:inherit;
+  }
+  .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
+
+  /* ==== Вкладка Неделя ==== */
   .week-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
   .week-day-title .date { color:#8a90a2; font-weight:500; font-size:13px; }
-  
   .week-slot {
     background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px;
     display:flex; align-items:center; gap:12px; box-shadow:0 1px 4px rgba(20,25,45,.04);
   }
   .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
-  
+  .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
+
+  /* ==== Вкладка Статистика ==== */
+  .stats-view { padding:18px; }
+  .stat-card {
+    background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
+    box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
+  }
+  .stat-card .label { font-size:13px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .stat-card .value { font-size:28px; font-weight:800; color:#1a1a2e; margin-top:4px; }
+  .stat-card .value.green { color:#12a15a; }
+  
+  .week-stats-list { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
+  .week-stats-list h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
+  .stat-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f4f5f7; font-size:14px; }
+  .stat-row:last-child { border-bottom:none; }
+  .stat-row .day-name { color:#1a1a2e; font-weight:600; }
+  .stat-row .day-sum { font-weight:700; }
+  .stat-row .day-sum.empty { color:#c3c7d1; }
 </style>
 </head>
 <body>
@@ -127,8 +158,10 @@
 <div class="tabs">
   <div class="tab active" onclick="switchTab('day')">День</div>
   <div class="tab" onclick="switchTab('week')">Неделя</div>
+  <div class="tab" onclick="switchTab('stats')">Статистика</div>
 </div>
 
+<!-- ================= ВКЛАДКА ДЕНЬ ================= -->
 <div id="view-day" class="view active">
   <div class="week-nav">
     <button id="prevWeek">‹</button>
@@ -142,8 +175,14 @@
   </div>
 </div>
 
+<!-- ================= ВКЛАДКА НЕДЕЛЯ ================= -->
 <div id="view-week" class="view">
   <div class="week-view" id="weekViewContent"></div>
+</div>
+
+<!-- ================= ВКЛАДКА СТАТИСТИКА ================= -->
+<div id="view-stats" class="view">
+  <div class="stats-view" id="statsContent"></div>
 </div>
 
 <script>
@@ -183,15 +222,19 @@
     if (tab === 'day') {
       document.querySelectorAll('.tab')[0].classList.add('active');
       $('view-day').classList.add('active');
-      renderWeek();
-      renderGrid();
-    } else {
+      renderWeek(); renderGrid();
+    } else if (tab === 'week') {
       document.querySelectorAll('.tab')[1].classList.add('active');
       $('view-week').classList.add('active');
       renderWeekView();
+    } else {
+      document.querySelectorAll('.tab')[2].classList.add('active');
+      $('view-stats').classList.add('active');
+      renderStats();
     }
   };
 
+  // ===== ВКЛАДКА ДЕНЬ =====
   function renderWeek(){
     const daysEl = $('weekDays'); daysEl.innerHTML = '';
     const todayStr = fmt(new Date());
@@ -213,8 +256,8 @@
     const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
     $('weekTitle').textContent = t1 + ' — ' + t2;
 
-    $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); renderWeekView(); };
-    $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); renderWeekView(); };
+    $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
+    $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
   }
 
   function renderGrid(){
@@ -223,27 +266,13 @@
 
     const grid = $('timeGrid'); grid.innerHTML = '';
 
-    // Получаем все записи на этот день, сортируем по времени
-    let dayAppointments = data.filter(s => s.date === selectedDate);
-    
-    // Добавляем "виртуальные" записи для пустых слотов, чтобы всегда было 10 окон
+    const dayAppointments = data.filter(s => s.date === selectedDate);
     const displayList = [];
-    const usedTimes = new Set(dayAppointments.map(a => a.time));
-
-    // Сначала заполняем дефолтными часами (10:00 - 19:00)
     HOURS.forEach(h => {
       const existing = dayAppointments.find(a => a.time === h);
-      displayList.push(existing || { id: null, date: selectedDate, time: h, name: '' });
+      displayList.push(existing || { id: null, date: selectedDate, time: h, name: '', price: '' });
     });
-
-    // Если есть записи с НЕдефолтным временем (например, 10:30), добавляем их
-    dayAppointments.forEach(a => {
-      if (!HOURS.includes(a.time)) {
-        displayList.push(a);
-      }
-    });
-
-    // Сортируем итоговый список
+    dayAppointments.forEach(a => { if (!HOURS.includes(a.time)) displayList.push(a); });
     displayList.sort((a, b) => a.time.localeCompare(b.time));
 
     displayList.forEach(item => {
@@ -251,53 +280,36 @@
       const slotEl = document.createElement('div');
       slotEl.className = 'slot';
       
-      // ИНПУТ ВРЕМЕНИ
       const timeInput = document.createElement('input');
-      timeInput.type = 'time';
-      timeInput.className = 'time-input';
-      timeInput.value = item.time;
-      
+      timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
       timeInput.onchange = () => {
-        const newTime = timeInput.value;
-        if (!newTime) return; // Если очистили, возвращаем как было
-
-        if (isExisting) {
-          // Обновляем время у существующей записи
-          item.time = newTime;
-        } else {
-          // Создаем новую запись с выбранным временем
+        const newTime = timeInput.value; if (!newTime) return;
+        if (isExisting) item.time = newTime;
+        else {
           const newId = 's' + Math.random().toString(36).slice(2,9);
-          data.push({ id: newId, date: selectedDate, time: newTime, name: '', status: 'confirmed' });
+          data.push({ id: newId, date: selectedDate, time: newTime, name: '', price: '', status: 'confirmed' });
         }
-        save();
-        renderGrid(); // Перерисовываем, чтобы соблюсти сортировку
+        save(); renderGrid();
       };
-      
       slotEl.appendChild(timeInput);
 
       const infoEl = document.createElement('div');
       infoEl.className = 'info';
       const nameInput = document.createElement('input');
-      nameInput.type = 'text';
-      nameInput.value = item.name || '';
-      nameInput.placeholder = 'Свободно';
+      nameInput.type = 'text'; nameInput.className = 'name-input';
+      nameInput.value = item.name || ''; nameInput.placeholder = 'Свободно';
       
       nameInput.onblur = () => {
         const newName = nameInput.value.trim();
         if (newName) {
-          if (isExisting) {
-            item.name = newName;
-          } else {
+          if (isExisting) item.name = newName;
+          else {
             const newId = 's' + Math.random().toString(36).slice(2,9);
-            data.push({ id: newId, date: selectedDate, time: item.time, name: newName, status: 'confirmed' });
+            data.push({ id: newId, date: selectedDate, time: item.time, name: newName, price: '', status: 'confirmed' });
           }
           save(); renderWeek();
         } else {
-          // Если стерли имя — удаляем запись (если она была)
-          if (isExisting) {
-            data = data.filter(s => s.id !== item.id); 
-            save(); renderWeek(); renderGrid();
-          }
+          if (isExisting) { data = data.filter(s => s.id !== item.id); save(); renderWeek(); renderGrid(); }
         }
       };
       nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
@@ -306,29 +318,45 @@
 
       if (item.name) {
         const statusEl = document.createElement('span');
-        statusEl.className = 'status confirmed';
-        statusEl.textContent = 'Подтв.';
+        statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
         slotEl.appendChild(statusEl);
 
         const delBtn = document.createElement('button');
         delBtn.className = 'del'; delBtn.innerHTML = '×';
         delBtn.onclick = () => {
           data = data.filter(s => s.id !== item.id);
-          save(); renderWeek(); renderGrid(); renderWeekView();
+          save(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
         };
         slotEl.appendChild(delBtn);
       } else {
         slotEl.appendChild(document.createElement('div')).style.width = '26px';
       }
 
+      // Поле суммы (появляется только если есть имя)
+      if (item.name) {
+        const priceWrap = document.createElement('div');
+        priceWrap.className = 'price-wrap';
+        priceWrap.innerHTML = '<span>Сумма:</span>';
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.placeholder = '0';
+        priceInput.value = item.price || '';
+        priceInput.onblur = () => {
+          item.price = priceInput.value ? Number(priceInput.value) : '';
+          save(); renderStats();
+        };
+        priceWrap.appendChild(priceInput);
+        priceWrap.appendChild(document.createTextNode(' ₽'));
+        slotEl.appendChild(priceWrap);
+      }
+
       grid.appendChild(slotEl);
     });
   }
 
+  // ===== ВКЛАДКА НЕДЕЛЯ =====
   function renderWeekView(){
-    const container = $('weekViewContent');
-    container.innerHTML = '';
-
+    const container = $('weekViewContent'); container.innerHTML = '';
     const end = addDays(weekStart, 6);
     const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
     const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
@@ -339,40 +367,80 @@
     container.appendChild(title);
 
     for (let i=0; i<7; i++){
-      const d = addDays(weekStart, i);
-      const ds = fmt(d);
-      const dayAppointments = data
-        .filter(s => s.date === ds && s.name)
-        .sort((a,b) => a.time.localeCompare(b.time));
+      const d = addDays(weekStart, i); const ds = fmt(d);
+      const dayAppointments = data.filter(s => s.date === ds && s.name).sort((a,b) => a.time.localeCompare(b.time));
 
-      const block = document.createElement('div');
-      block.className = 'week-day-block';
-
-      const dayTitle = document.createElement('div');
-      dayTitle.className = 'week-day-title';
+      const block = document.createElement('div'); block.className = 'week-day-block';
+      const dayTitle = document.createElement('div'); dayTitle.className = 'week-day-title';
       dayTitle.innerHTML = `${DOW_FULL[i]} <span class="date">${d.getDate()} ${MONTHS[d.getMonth()]}</span>`;
       block.appendChild(dayTitle);
 
       if (dayAppointments.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty-day';
-        empty.textContent = 'Нет записей';
+        const empty = document.createElement('div'); empty.className = 'empty-day'; empty.textContent = 'Нет записей';
         block.appendChild(empty);
       } else {
         dayAppointments.forEach(appt => {
-          const slot = document.createElement('div');
-          slot.className = 'week-slot';
+          const slot = document.createElement('div'); slot.className = 'week-slot';
           slot.innerHTML = `
             <div class="time">${appt.time}</div>
             <div class="name">${appt.name}</div>
+            ${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}
             <span class="status confirmed">Подтв.</span>
           `;
           block.appendChild(slot);
         });
       }
-
       container.appendChild(block);
     }
+  }
+
+  // ===== ВКЛАДКА СТАТИСТИКА =====
+  function renderStats(){
+    const container = $('statsContent'); container.innerHTML = '';
+    const todayStr = fmt(new Date());
+    
+    // 1. За сегодня
+    const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+    
+    // 2. За текущий месяц
+    const currentMonth = todayStr.slice(0, 7); // YYYY-MM
+    const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+
+    // Рендер верхних карточек
+    const cardToday = document.createElement('div'); cardToday.className = 'stat-card';
+    cardToday.innerHTML = `<div class="label">Сегодня</div><div class="value green">${todaySum} ₽</div>`;
+    container.appendChild(cardToday);
+
+    const cardMonth = document.createElement('div'); cardMonth.className = 'stat-card';
+    cardMonth.innerHTML = `<div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div><div class="value">${monthSum} ₽</div>`;
+    container.appendChild(cardMonth);
+
+    // 3. Разбивка по дням текущей недели
+    const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
+    weekList.innerHTML = '<h3>Доход за неделю</h3>';
+    
+    let weekTotal = 0;
+    for (let i=0; i<7; i++){
+      const d = addDays(weekStart, i); const ds = fmt(d);
+      const daySum = data.filter(s => s.date === ds && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+      weekTotal += daySum;
+      
+      const row = document.createElement('div'); row.className = 'stat-row';
+      row.innerHTML = `
+        <span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span>
+        <span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>
+      `;
+      weekList.appendChild(row);
+    }
+    
+    // Итог за неделю
+    const totalRow = document.createElement('div');
+    totalRow.className = 'stat-row';
+    totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
+    totalRow.innerHTML = `<span>Итого за неделю</span><span style="color:#12a15a;">${weekTotal} ₽</span>`;
+    weekList.appendChild(totalRow);
+    
+    container.appendChild(weekList);
   }
 
   renderWeek();
