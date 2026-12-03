@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0d0d">
+<title>Тренер — Расписание</title>
+<style>
+  :root{
+    --bg:#0d0d0d;
+    --card:#1a1a1a;
+    --card2:#242424;
+    --accent:#00e5a0;
+    --accent2:#00b37e;
+    --text:#f5f5f5;
+    --muted:#8a8a8a;
+    --danger:#ff4d5e;
+    --radius:16px;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);
+    padding-top:var(--safe-top);
+    padding-bottom:var(--safe-bottom);
+    overscroll-behavior-y:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:520px;margin:0 auto;padding:0 16px 40px}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 0 14px;
+  }
+  header h1{font-size:24px;font-weight:700;letter-spacing:-.5px}
+  header .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .avatar{
+    width:44px;height:44px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#05261b;font-size:18px;
+  }
+
+  /* Неделя */
+  .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .week-nav .month{font-size:15px;font-weight:600;text-transform:capitalize}
+  .nav-btns{display:flex;gap:8px}
+  .nav-btns button{
+    width:36px;height:36px;border-radius:12px;border:none;
+    background:var(--card);color:var(--text);font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nav-btns button:active{background:var(--card2)}
+
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:22px}
+  .day{
+    background:var(--card);border-radius:14px;padding:8px 0 10px;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    border:1.5px solid transparent;transition:.15s;
+  }
+  .day .dow{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .day .num{font-size:16px;font-weight:600}
+  .day .dots{height:5px;display:flex;gap:3px;align-items:center}
+  .day .dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .day.today{border-color:#3a3a3a}
+  .day.selected{background:linear-gradient(135deg,var(--accent),var(--accent2));}
+  .day.selected .dow,.day.selected .num{color:#05261b}
+  .day.selected .dot{background:#05261b}
+
+  /* Список занятий */
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .section-title h2{font-size:17px;font-weight:600}
+  .section-title span{font-size:13px;color:var(--muted)}
+  .empty{
+    text-align:center;padding:40px 20px;color:var(--muted);
+    background:var(--card);border-radius:var(--radius);
+    font-size:14px;line-height:1.5;
+  }
+  .empty .icon{font-size:34px;display:block;margin-bottom:10px;opacity:.6}
+
+  .class-card{
+    background:var(--card);border-radius:var(--radius);
+    padding:14px;margin-bottom:10px;
+    display:flex;gap:12px;align-items:flex-start;
+    border-left:3px solid var(--accent);
+  }
+  .class-time{
+    font-size:14px;font-weight:700;color:var(--accent);
+    min-width:52px;padding-top:2px;
+  }
+  .class-body{flex:1;min-width:0}
+  .class-body h3{font-size:15px;font-weight:600;margin-bottom:3px}
+  .class-body .clients{
+    font-size:13px;color:var(--muted);
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  }
+  .class-body .clients b{color:var(--text);font-weight:500}
+  .class-actions{display:flex;gap:8px;margin-top:10px}
+  .class-actions button{
+    flex:1;padding:9px;border-radius:10px;border:none;
+    font-size:13px;font-weight:600;
+  }
+  .btn-add{background:rgba(0,229,160,.13);color:var(--accent)}
+  .btn-add:active{background:rgba(0,229,160,.25)}
+  .btn-del{background:rgba(255,77,94,.12);color:var(--danger);flex:0 0 44px!important}
+  .btn-del:active{background:rgba(255,77,94,.25)}
+  .clients-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .client-chip{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--card2);border-radius:10px;padding:8px 10px;font-size:13px;
+  }
+  .client-chip .x{color:var(--danger);font-size:16px;padding:0 4px}
+
+  /* FAB */
+  .fab{
+    position:fixed;right:calc(50% - 260px + 16px);bottom:calc(24px + var(--safe-bottom));
+    width:58px;height:58px;border-radius:50%;border:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#05261b;font-size:30px;font-weight:300;
+    box-shadow:0 8px 24px rgba(0,229,160,.35);
+    display:flex;align-items:center;justify-content:center;
+    z-index:50;
+  }
+  @media(max-width:520px){.fab{right:16px}}
+  .fab:active{transform:scale(.94)}
+
+  /* Модалка */
+  .overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
+    display:none;align-items:flex-end;justify-content:center;z-index:100;
+  }
+  .overlay.active{display:flex}
+  .sheet{
+    background:var(--card);width:100%;max-width:520px;
+    border-radius:24px 24px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));
+    animation:up .25s ease;
+  }
+  @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .sheet h3{font-size:19px;margin-bottom:16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--card2);border:1px solid #333;border-radius:12px;
+    padding:13px 14px;font-size:16px;color:var(--text);font-family:inherit;
+    outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .field input::placeholder{color:#666}
+  .sheet .actions{display:flex;gap:10px;margin-top:20px}
+  .sheet .actions button{
+    flex:1;padding:15px;border-radius:14px;border:none;font-size:16px;font-weight:600;
+  }
+  .btn-cancel{background:var(--card2);color:var(--text)}
+  .btn-save{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05261b}
+  .btn-save:active,.btn-cancel:active{opacity:.85}
+
+  .toast{
+    position:fixed;bottom:calc(100px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+    background:#fff;color:#000;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:600;
+    opacity:0;transition:.3s;z-index:200;pointer-events:none;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Расписание</h1>
+      <div class="sub" id="todaySub"></div>
+    </div>
+    <div class="avatar">Т</div>
+  </header>
+
+  <div class="week-nav">
+    <div class="month" id="monthLabel"></div>
+    <div class="nav-btns">
+      <button id="prevWeek">‹</button>
+      <button id="nextWeek">›</button>
+    </div>
+  </div>
+
+  <div class="week" id="weekGrid"></div>
+
+  <div class="section-title">
+    <h2 id="dayTitle"></h2>
+    <span id="dayCount"></span>
+  </div>
+
+  <div id="classesList"></div>
+</div>
+
+<button class="fab" id="fabAdd">+</button>
+
+<!-- Модалка добавления занятия -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h3 id="sheetTitle">Новое занятие</h3>
+    <div class="field">
+      <label>Название / клиент</label>
+      <input type="text" id="inpName" placeholder="Например: Персональная тренировка">
+    </div>
+    <div class="field">
+      <label>Время</label>
+      <input type="time" id="inpTime" value="10:00">
+    </div>
+    <div class="field">
+      <label>Длительность (мин)</label>
+      <select id="inpDur">
+        <option value="30">30 мин</option>
+        <option value="45">45 мин</option>
+        <option value="60" selected>60 мин</option>
+        <option value="90">90 мин</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn-cancel" id="cancelBtn">Отмена</button>
+      <button class="btn-save" id="saveBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка добавления клиента -->
+<div class="overlay" id="clientOverlay">
+  <div class="sheet">
+    <h3>Записать клиента</h3>
+    <div class="field">
+      <label>Имя клиента</label>
+      <input type="text" id="clientName" placeholder="Введите имя">
+    </div>
+    <div class="actions">
+      <button class="btn-cancel" id="clientCancel">Отмена</button>
+      <button class="btn-save" id="clientSave">Записать</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ---------- Данные ----------
+  const STORAGE_KEY = 'trainer_schedule_v1';
+  let data = load();
+  let selectedDate = toISO(new Date());
+  let editingClassId = null;
+  let currentClassId = null;
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    // демо-данные
+    const today = new Date();
+    const iso = toISO(today);
+    return {
+      classes: [
+        {id:uid(), date:iso, time:"09:00", duration:60, name:"Персональная тренировка", clients:["Анна"]},
+        {id:uid(), date:iso, time:"18:30", duration:60, name:"Силовая", clients:["Игорь","Мария"]}
+      ]
+    };
+  }
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function toISO(d){ 
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+  function fmtDate(s){
+    return parseISO(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
+  }
+
+  // ---------- Календарь ----------
+  function getWeekStart(dateStr){
+    const d = parseISO(dateStr);
+    const dow = (d.getDay()+6)%7; // Пн=0
+    const start = new Date(d);
+    start.setDate(d.getDate()-dow);
+    return start;
+  }
+
+  function renderWeek(){
+    const start = getWeekStart(selectedDate);
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = '';
+    const todayISO = toISO(new Date());
+    const dows = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+    for(let i=0;i<7;i++){
+      const d = new Date(start);
+      d.setDate(start.getDate()+i);
+      const iso = toISO(d);
+      const count = data.classes.filter(c=>c.date===iso).length;
+      const el = document.createElement('div');
+      el.className = 'day';
+      if(iso===todayISO) el.classList.add('today');
+      if(iso===selectedDate) el.classList.add('selected');
+      el.innerHTML = `
+        <span class="dow">${dows[i]}</span>
+        <span class="num">${d.getDate()}</span>
+        <span class="dots">${count? '<span class="dot"></span>'.repeat(Math.min(count,3)) : ''}</span>
+      `;
+      el.onclick = ()=>{ selectedDate = iso; renderAll(); };
+      grid.appendChild(el);
+    }
+
+    // month label
+    const end = new Date(start); end.setDate(start.getDate()+6);
+    const mLbl = start.getMonth()===end.getMonth()
+      ? start.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})
+      : start.toLocaleDateString('ru-RU',{month:'short'}) + ' – ' + end.toLocaleDateString('ru-RU',{month:'short',year:'numeric'});
+    document.getElementById('monthLabel').textContent = mLbl;
+  }
+
+  // ---------- Занятия ----------
+  function renderClasses(){
+    const list = document.getElementById('classesList');
+    const items = data.classes
+      .filter(c=>c.date===selectedDate)
+      .sort((a,b)=> a.time.localeCompare(b.time));
+
+    document.getElementById('dayTitle').textContent = fmtDate(selectedDate);
+    document.getElementById('dayCount').textContent = items.length
+      ? items.length + ' ' + plural(items.length,'занятие','занятия','занятий')
+      : '';
+
+    if(!items.length){
+      list.innerHTML = `<div class="empty"><span class="icon">📅</span>На этот день пока нет занятий.<br>Нажмите «+», чтобы добавить.</div>`;
+      return;
+    }
+
+    list.innerHTML = '';
+    items.forEach(c=>{
+      const card = document.createElement('div');
+      card.className = 'class-card';
+      const clientsHtml = c.clients.length
+        ? `<div class="clients-list">${c.clients.map((n,idx)=>
+            `<div class="client-chip"><span>${esc(n)}</span><span class="x" data-cid="${c.id}" data-idx="${idx}">✕</span></div>`).join('')}</div>`
+        : '';
+      card.innerHTML = `
+        <div class="class-time">${c.time}</div>
+        <div class="class-body">
+          <h3>${esc(c.name)}</h3>
+          <div class="clients">${c.duration} мин · <b>${c.clients.length}</b> ${plural(c.clients.length,'клиент','клиента','клиентов')}</div>
+          ${clientsHtml}
+          <div class="class-actions">
+            <button class="btn-add" data-add="${c.id}">+ Записать клиента</button>
+            <button class="btn-del" data-del="${c.id}">✕</button>
+          </div>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function plural(n, one, few, many){
+    const m10=n%10, m100=n%100;
+    if(m10===1 && m100!==11) return one;
+    if(m10>=2 && m10<=4 && (m100<10||m100>=20)) return few;
+    return many;
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  // ---------- Рендер ----------
+  function renderAll(){ renderWeek(); renderClasses(); }
+
+  // ---------- Обработчики ----------
+  document.getElementById('prevWeek').onclick = ()=>{
+    const d = parseISO(selectedDate); d.setDate(d.getDate()-7);
+    selectedDate = toISO(d); renderAll();
+  };
+  document.getElementById('nextWeek').onclick = ()=>{
+    const d = parseISO(selectedDate); d.setDate(d.getDate()+7);
+    selectedDate = toISO(d); renderAll();
+  };
+
+  // FAB — новое занятие
+  const overlay = document.getElementById('overlay');
+  document.getElementById('fabAdd').onclick = ()=>{
+    editingClassId = null;
+    document.getElementById('sheetTitle').textContent = 'Новое занятие';
+    document.getElementById('inpName').value = '';
+    document.getElementById('inpTime').value = '10:00';
+    document.getElementById('inpDur').value = '60';
+    overlay.classList.add('active');
+    setTimeout(()=>document.getElementById('inpName').focus(),250);
+  };
+
+  document.getElementById('cancelBtn').onclick = ()=> overlay.classList.remove('active');
+  overlay.onclick = e=>{ if(e.target===overlay) overlay.classList.remove('active'); };
+
+  document.getElementById('saveBtn').onclick = ()=>{
+    const name = document.getElementById('inpName').value.trim();
+    const time = document.getElementById('inpTime').value;
+    const duration = Number(document.getElementById('inpDur').value);
+    if(!name){ showToast('Введите название'); return; }
+    data.classes.push({id:uid(), date:selectedDate, time, duration, name, clients:[]});
+    save(); overlay.classList.remove('active'); renderAll();
+    showToast('Занятие добавлено');
+  };
+
+  // Делегирование кликов по карточкам
+  document.getElementById('classesList').addEventListener('click', e=>{
+    const addBtn = e.target.closest('[data-add]');
+    const delBtn = e.target.closest('[data-del]');
+    const xBtn = e.target.closest('[data-cid]');
+
+    if(addBtn){
+      currentClassId = addBtn.dataset.add;
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientOverlay').classList.add('active');
+      setTimeout(()=>document.getElementById('clientName').focus(),250);
+    }
+    if(delBtn){
+      const id = delBtn.dataset.del;
+      const cls = data.classes.find(c=>c.id===id);
+      if(confirm(`Удалить занятие «${cls.name}»?`)){
+        data.classes = data.classes.filter(c=>c.id!==id);
+        save(); renderAll(); showToast('Занятие удалено');
+      }
+    }
+    if(xBtn){
+      const c = data.classes.find(x=>x.id===xBtn.dataset.cid);
+      if(c){ c.clients.splice(Number(xBtn.dataset.idx),1); save(); renderAll(); }
+    }
+  });
+
+  // Модалка клиента
+  const clientOverlay = document.getElementById('clientOverlay');
+  document.getElementById('clientCancel').onclick = ()=> clientOverlay.classList.remove('active');
+  clientOverlay.onclick = e=>{ if(e.target===clientOverlay) clientOverlay.classList.remove('active'); };
+  document.getElementById('clientSave').onclick = ()=>{
+    const name = document.getElementById('clientName').value.trim();
+    if(!name){ showToast('Введите имя'); return; }
+    const c = data.classes.find(x=>x.id===currentClassId);
+    if(c){ c.clients.push(name); save(); renderAll(); }
+    clientOverlay.classList.remove('active');
+    showToast('Клиент записан');
+  };
+  document.getElementById('clientName').addEventListener('keydown', e=>{
+    if(e.key==='Enter') document.getElementById('clientSave').click();
+  });
+
+  // Toast
+  let toastTimer;
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'),1800);
+  }
+
+  // Приветствие
+  function greeting(){
+    const h = new Date().getHours();
+    const g = h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+    document.getElementById('todaySub').textContent = g + ' · ' +
+      new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+  }
+
+  // ---------- Старт ----------
+  greeting();
+  renderAll();
+
+  // Предотвратить bounce при скролле модалки
+  document.querySelectorAll('.sheet').forEach(s=>{
+    s.addEventListener('touchmove', e=>e.stopPropagation(), {passive:true});
+  });
+})();
+</script>
+</body>
+</html>
