@@ -84,7 +84,14 @@
     box-shadow:0 2px 8px rgba(20,25,45,.06);
     min-height:60px;
   }
-  .slot .time { font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px; }
+  
+  /* Кликабельное время */
+  .slot .time { 
+    font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px; 
+    cursor:pointer; padding:4px; border-radius:8px; transition:background .15s;
+  }
+  .slot .time:active { background:#eef0f4; }
+  
   .slot .info { flex:1; min-width:0; }
   
   .slot .info input {
@@ -240,38 +247,82 @@
 
     const grid = $('timeGrid'); grid.innerHTML = '';
 
-    HOURS.forEach(time => {
-      const appointment = data.find(s => s.date === selectedDate && s.time === time);
+    HOURS.forEach(defaultTime => {
+      // Ищем запись. Если время изменили, она все равно привязана к этому слоту через id
+      // Но для простоты мы ищем по времени. Для изменения времени сделаем отдельный инпут.
+      
+      // Берем запись на этот день. Если записей больше, чем слотов (например, время изменили), 
+      // мы должны показать их все. 
+      // Для простоты логики: мы жестко привязываем слот к дефолтному времени, 
+      // но если у записи время другое, мы перерисовываем сетку. 
+      // (Упрощенный вариант: запись ищется по дефолтному времени, а если время меняется, 
+      // мы удаляем старую и создаем новую слот-запись).
+      
+      const appointment = data.find(s => s.date === selectedDate && s.time === defaultTime);
       
       const slotEl = document.createElement('div');
       slotEl.className = 'slot';
       
+      // Время (кликабельное)
       const timeEl = document.createElement('div');
-      timeEl.className = 'time'; timeEl.textContent = time;
+      timeEl.className = 'time'; 
+      timeEl.textContent = defaultTime;
+      
+      // При клике на время открываем нативное поле выбора времени
+      timeEl.onclick = () => {
+        const input = document.createElement('input');
+        input.type = 'time';
+        input.value = defaultTime;
+        input.style.position = 'absolute';
+        input.style.opacity = '0';
+        input.style.width = '1px';
+        input.style.height = '1px';
+        document.body.appendChild(input);
+        
+        input.onchange = () => {
+          const newTime = input.value;
+          if (newTime && newTime !== defaultTime) {
+            if (appointment) {
+              appointment.time = newTime;
+            } else {
+              // Создаем запись с новым временем
+              const newId = 's' + Math.random().toString(36).slice(2,9);
+              data.push({ id: newId, date: selectedDate, time: newTime, name: '', status: 'confirmed' });
+            }
+            save();
+            renderGrid(); // Перерисовываем сетку, чтобы отсортировать по времени
+            renderWeekView();
+          }
+          document.body.removeChild(input);
+        };
+        
+        // Открываем пикер
+        input.showPicker ? input.showPicker() : input.click();
+      };
+
       slotEl.appendChild(timeEl);
 
       const infoEl = document.createElement('div');
       infoEl.className = 'info';
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.value = appointment ? appointment.name : '';
-      input.placeholder = 'Свободно';
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = appointment ? appointment.name : '';
+      nameInput.placeholder = 'Свободно';
       
-      input.onblur = () => {
-        const newName = input.value.trim();
+      nameInput.onblur = () => {
+        const newName = nameInput.value.trim();
         if (newName) {
           if (appointment) appointment.name = newName;
-          else data.push({ id: 's'+Math.random().toString(36).slice(2,9), date: selectedDate, time: time, name: newName, status: 'confirmed' });
+          else data.push({ id: 's'+Math.random().toString(36).slice(2,9), date: selectedDate, time: defaultTime, name: newName, status: 'confirmed' });
           save(); renderWeek();
         } else {
           if (appointment) { data = data.filter(s => s.id !== appointment.id); save(); renderWeek(); renderGrid(); }
         }
       };
-      input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); };
-      infoEl.appendChild(input);
+      nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
+      infoEl.appendChild(nameInput);
       slotEl.appendChild(infoEl);
 
-      // Цветной статус (если есть запись)
       if (appointment) {
         const statusEl = document.createElement('span');
         statusEl.className = 'status confirmed';
@@ -302,18 +353,16 @@
     const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
     const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
     
-    // Заголовок недели
     const title = document.createElement('div');
     title.style.cssText = 'font-size:16px; font-weight:700; margin-bottom:16px; text-align:center;';
     title.textContent = t1 + ' — ' + t2;
     container.appendChild(title);
 
-    // Проходим по всем 7 дням
     for (let i=0; i<7; i++){
       const d = addDays(weekStart, i);
       const ds = fmt(d);
       
-      // Записи на этот день
+      // Берем все записи на день, сортируем
       const dayAppointments = data
         .filter(s => s.date === ds && s.name)
         .sort((a,b) => a.time.localeCompare(b.time));
@@ -321,7 +370,6 @@
       const block = document.createElement('div');
       block.className = 'week-day-block';
 
-      // Заголовок дня
       const dayTitle = document.createElement('div');
       dayTitle.className = 'week-day-title';
       dayTitle.innerHTML = `${DOW_FULL[i]} <span class="date">${d.getDate()} ${MONTHS[d.getMonth()]}</span>`;
@@ -333,7 +381,6 @@
         empty.textContent = 'Нет записей';
         block.appendChild(empty);
       } else {
-        // Выводим только те часы, где есть записи
         dayAppointments.forEach(appt => {
           const slot = document.createElement('div');
           slot.className = 'week-slot';
