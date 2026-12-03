@@ -10,7 +10,7 @@
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background:#f4f5f7; color:#1a1a2e; min-height:100vh;
-    padding-bottom:30px;
+    padding-bottom:20px;
   }
   header {
     background:linear-gradient(135deg,#1a1a2e,#16213e);
@@ -28,9 +28,8 @@
   .week-nav button {
     background:#eef0f4; border:none; width:38px; height:38px; border-radius:12px;
     font-size:18px; color:#1a1a2e; cursor:pointer; display:flex;
-    align-items:center; justify-content:center; transition:background .15s;
+    align-items:center; justify-content:center;
   }
-  .week-nav button:active { background:#dfe3ea; }
   .week-title { font-size:14px; font-weight:600; }
 
   .week-days {
@@ -39,7 +38,7 @@
   }
   .day-cell {
     text-align:center; padding:7px 2px; border-radius:12px; cursor:pointer;
-    transition:background .15s; position:relative;
+    position:relative;
   }
   .day-cell .dow { font-size:10px; text-transform:uppercase; color:#8a90a2; font-weight:600; }
   .day-cell .num {
@@ -56,14 +55,14 @@
   }
   .day-cell.active .dot { background:#fff; }
 
-  /* ==== Список занятий ==== */
+  /* ==== Сетка занятий (в старом стиле) ==== */
   .section { padding:18px 18px 0; }
   .section-head {
     display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
   }
   .section-head h2 { font-size:15px; font-weight:700; }
 
-  .slots-container {
+  .time-grid {
     display:flex; flex-direction:column; gap:10px;
   }
 
@@ -71,14 +70,14 @@
     background:#fff; border-radius:16px; padding:14px 15px; 
     display:flex; align-items:center; gap:13px;
     box-shadow:0 2px 8px rgba(20,25,45,.06);
-    min-height:64px;
+    min-height:60px;
   }
   
   .slot .time {
     font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px;
   }
   
-  .slot .info { flex:1; min-width:0; display:flex; align-items:center; }
+  .slot .info { flex:1; min-width:0; }
   
   .slot .info input {
     width:100%; border:none; background:transparent; font-size:14px; font-weight:600;
@@ -91,14 +90,6 @@
     padding:4px 2px 4px 6px; line-height:1;
   }
   .slot .del:active { color:#e94560; }
-
-  .toast {
-    position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(20px);
-    background:#1a1a2e; color:#fff; padding:11px 22px; border-radius:24px;
-    font-size:13px; font-weight:600; opacity:0; pointer-events:none;
-    transition:all .3s; z-index:90; white-space:nowrap;
-  }
-  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
@@ -109,9 +100,9 @@
 </header>
 
 <div class="week-nav">
-  <button id="prevWeek" aria-label="Предыдущая неделя">‹</button>
+  <button id="prevWeek">‹</button>
   <span class="week-title" id="weekTitle"></span>
-  <button id="nextWeek" aria-label="Следующая неделя">›</button>
+  <button id="nextWeek">›</button>
 </div>
 
 <div class="week-days" id="weekDays"></div>
@@ -120,23 +111,17 @@
   <div class="section-head">
     <h2 id="dayLabel">Занятия</h2>
   </div>
-  <div class="slots-container" id="timeGrid">
-    <!-- Сюда будут генерироваться слоты с 10:00 до 19:00 -->
-  </div>
+  <div class="time-grid" id="timeGrid"></div>
 </div>
-
-<div class="toast" id="toast"></div>
 
 <script>
 (function(){
   const DOW = ['пн','вт','ср','чт','пт','сб','вс'];
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   
-  // Часы с 10 до 19
+  // Жесткая сетка 10:00 - 19:00
   const HOURS = [];
-  for(let i=10; i<=19; i++) {
-    HOURS.push(String(i).padStart(2,'0') + ':00');
-  }
+  for(let i=10; i<=19; i++) HOURS.push(String(i).padStart(2,'0') + ':00');
 
   let weekStart = getMonday(new Date());
   let selectedDate = fmt(new Date());
@@ -145,11 +130,8 @@
   const $ = id => document.getElementById(id);
 
   function getMonday(d){
-    const x = new Date(d);
-    x.setHours(0,0,0,0);
-    const day = (x.getDay()+6)%7; 
-    x.setDate(x.getDate()-day);
-    return x;
+    const x = new Date(d); x.setHours(0,0,0,0);
+    const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x;
   }
   function fmt(d){
     const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
@@ -158,38 +140,20 @@
   function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
   function load(){
-    try {
-      const raw = localStorage.getItem('fitTrainerData');
-      return raw ? JSON.parse(raw) : [];
-    } catch(e){ return []; }
+    try { return JSON.parse(localStorage.getItem('fitTrainerData')) || []; } catch(e){ return []; }
   }
-  
-  function save(){ 
-    localStorage.setItem('fitTrainerData', JSON.stringify(data)); 
-  }
+  function save(){ localStorage.setItem('fitTrainerData', JSON.stringify(data)); }
 
-  function toast(msg){
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._tid);
-    t._tid = setTimeout(()=>t.classList.remove('show'), 1800);
-  }
-
-  // ===== Календарь недели =====
+  // ===== Календарь =====
   function renderWeek(){
-    const daysEl = $('weekDays');
-    daysEl.innerHTML = '';
+    const daysEl = $('weekDays'); daysEl.innerHTML = '';
     const todayStr = fmt(new Date());
 
     for (let i=0;i<7;i++){
-      const d = addDays(weekStart, i);
-      const ds = fmt(d);
+      const d = addDays(weekStart, i); const ds = fmt(d);
       const hasSlots = data.some(s=>s.date===ds && s.name);
       const el = document.createElement('div');
-      el.className = 'day-cell'
-        + (ds===todayStr ? ' today' : '')
-        + (ds===selectedDate ? ' active' : '');
+      el.className = 'day-cell' + (ds===todayStr ? ' today' : '') + (ds===selectedDate ? ' active' : '');
       el.innerHTML = `<div class="dow">${DOW[i]}</div>
                       <div class="num">${d.getDate()}</div>
                       <div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
@@ -198,22 +162,20 @@
     }
 
     const end = addDays(weekStart, 6);
-    const sameMonth = weekStart.getMonth()===end.getMonth();
     const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
-    const t2 = sameMonth ? end.getDate()+' '+MONTHS[end.getMonth()] : end.getDate()+' '+MONTHS[end.getMonth()];
+    const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
     $('weekTitle').textContent = t1 + ' — ' + t2;
 
     $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); };
     $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); };
   }
 
-  // ===== Сетка занятий (10:00 - 19:00) =====
+  // ===== Сетка времени =====
   function renderGrid(){
     const d = new Date(selectedDate+'T00:00:00');
     $('dayLabel').textContent = 'Занятия · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 
-    const grid = $('timeGrid');
-    grid.innerHTML = '';
+    const grid = $('timeGrid'); grid.innerHTML = '';
 
     HOURS.forEach(time => {
       const appointment = data.find(s => s.date === selectedDate && s.time === time);
@@ -223,14 +185,12 @@
       
       // Время
       const timeEl = document.createElement('div');
-      timeEl.className = 'time';
-      timeEl.textContent = time;
+      timeEl.className = 'time'; timeEl.textContent = time;
       slotEl.appendChild(timeEl);
 
-      // Имя (инпут)
+      // Имя
       const infoEl = document.createElement('div');
       infoEl.className = 'info';
-      
       const input = document.createElement('input');
       input.type = 'text';
       input.value = appointment ? appointment.name : '';
@@ -239,60 +199,34 @@
       input.onblur = () => {
         const newName = input.value.trim();
         if (newName) {
-          if (appointment) {
-            // Обновляем существующую
-            appointment.name = newName;
-          } else {
-            // Создаем новую, если ее не было
-            const newId = 's' + Math.random().toString(36).slice(2,9);
-            data.push({ id: newId, date: selectedDate, time: time, name: newName });
-          }
-          save();
-          renderWeek(); // Обновляем точки
+          if (appointment) appointment.name = newName;
+          else data.push({ id: 's'+Math.random().toString(36).slice(2,9), date: selectedDate, time: time, name: newName });
+          save(); renderWeek();
         } else {
-          // Если пусто - удаляем
-          if (appointment) {
-            data = data.filter(s => s.id !== appointment.id);
-            save();
-            renderWeek();
-            renderGrid(); // Перерисовываем, чтобы сбросить состояние
-          }
+          if (appointment) { data = data.filter(s => s.id !== appointment.id); save(); renderWeek(); renderGrid(); }
         }
       };
-      
-      input.onkeydown = (e) => {
-        if (e.key === 'Enter') input.blur();
-      };
-
+      input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); };
       infoEl.appendChild(input);
       slotEl.appendChild(infoEl);
 
-      // Кнопка удаления (показываем только если есть запись)
+      // Кнопка удаления
       if (appointment) {
         const delBtn = document.createElement('button');
-        delBtn.className = 'del';
-        delBtn.innerHTML = '×';
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
+        delBtn.className = 'del'; delBtn.innerHTML = '×';
+        delBtn.onclick = () => {
           data = data.filter(s => s.id !== appointment.id);
-          save();
-          renderWeek();
-          renderGrid();
-          toast('Запись удалена');
+          save(); renderWeek(); renderGrid();
         };
         slotEl.appendChild(delBtn);
       } else {
-        // Пустышка для выравнивания
-        const spacer = document.createElement('div');
-        spacer.style.width = '26px';
-        slotEl.appendChild(spacer);
+        slotEl.appendChild(document.createElement('div')).style.width = '26px';
       }
 
       grid.appendChild(slotEl);
     });
   }
 
-  // Запуск
   renderWeek();
   renderGrid();
 })();
