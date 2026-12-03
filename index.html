@@ -20,7 +20,21 @@
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
 
-  /* ==== Календарь недели ==== */
+  /* ==== Вкладки ==== */
+  .tabs {
+    display:flex; background:#fff; border-bottom:1px solid #eef0f4;
+  }
+  .tab {
+    flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600;
+    color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent;
+    transition:all .2s;
+  }
+  .tab.active { color:#1a1a2e; border-bottom-color:#e94560; }
+
+  .view { display:none; }
+  .view.active { display:block; }
+
+  /* ==== Навигация по неделям (для вкладки День) ==== */
   .week-nav {
     display:flex; align-items:center; justify-content:space-between;
     padding:14px 18px 8px; background:#fff;
@@ -55,16 +69,14 @@
   }
   .day-cell.active .dot { background:#fff; }
 
-  /* ==== Сетка занятий (в старом стиле) ==== */
+  /* ==== Сетка занятий (День) ==== */
   .section { padding:18px 18px 0; }
   .section-head {
     display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
   }
   .section-head h2 { font-size:15px; font-weight:700; }
 
-  .time-grid {
-    display:flex; flex-direction:column; gap:10px;
-  }
+  .time-grid { display:flex; flex-direction:column; gap:10px; }
 
   .slot {
     background:#fff; border-radius:16px; padding:14px 15px; 
@@ -72,11 +84,7 @@
     box-shadow:0 2px 8px rgba(20,25,45,.06);
     min-height:60px;
   }
-  
-  .slot .time {
-    font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px;
-  }
-  
+  .slot .time { font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px; }
   .slot .info { flex:1; min-width:0; }
   
   .slot .info input {
@@ -85,11 +93,36 @@
   }
   .slot .info input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
 
+  /* Цветные статусы */
+  .status {
+    font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px;
+    text-transform:uppercase; letter-spacing:.4px; margin-left:8px; flex-shrink:0;
+  }
+  .status.confirmed { background:#e6f7ee; color:#12a15a; }
+  .status.pending { background:#fff4e0; color:#d18b00; }
+
   .slot .del {
     background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
     padding:4px 2px 4px 6px; line-height:1;
   }
   .slot .del:active { color:#e94560; }
+
+  /* ==== Вкладка Неделя ==== */
+  .week-view { padding:18px; }
+  .week-day-block { margin-bottom:18px; }
+  .week-day-title {
+    font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;
+  }
+  .week-day-title .date { color:#8a90a2; font-weight:500; font-size:13px; }
+  
+  .week-slot {
+    background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px;
+    display:flex; align-items:center; gap:12px; box-shadow:0 1px 4px rgba(20,25,45,.04);
+  }
+  .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
+  .week-slot .name { flex:1; font-size:14px; font-weight:600; }
+  
+  .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 </style>
 </head>
 <body>
@@ -99,27 +132,41 @@
   <p>Запись клиентов на занятия</p>
 </header>
 
-<div class="week-nav">
-  <button id="prevWeek">‹</button>
-  <span class="week-title" id="weekTitle"></span>
-  <button id="nextWeek">›</button>
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('day')">День</div>
+  <div class="tab" onclick="switchTab('week')">Неделя</div>
 </div>
 
-<div class="week-days" id="weekDays"></div>
-
-<div class="section">
-  <div class="section-head">
-    <h2 id="dayLabel">Занятия</h2>
+<!-- ================= ВКЛАДКА ДЕНЬ ================= -->
+<div id="view-day" class="view active">
+  <div class="week-nav">
+    <button id="prevWeek">‹</button>
+    <span class="week-title" id="weekTitle"></span>
+    <button id="nextWeek">›</button>
   </div>
-  <div class="time-grid" id="timeGrid"></div>
+  <div class="week-days" id="weekDays"></div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2 id="dayLabel">Занятия</h2>
+    </div>
+    <div class="time-grid" id="timeGrid"></div>
+  </div>
+</div>
+
+<!-- ================= ВКЛАДКА НЕДЕЛЯ ================= -->
+<div id="view-week" class="view">
+  <div class="week-view" id="weekViewContent">
+    <!-- Сюда рендерится вся неделя -->
+  </div>
 </div>
 
 <script>
 (function(){
   const DOW = ['пн','вт','ср','чт','пт','сб','вс'];
+  const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   
-  // Жесткая сетка 10:00 - 19:00
   const HOURS = [];
   for(let i=10; i<=19; i++) HOURS.push(String(i).padStart(2,'0') + ':00');
 
@@ -144,7 +191,24 @@
   }
   function save(){ localStorage.setItem('fitTrainerData', JSON.stringify(data)); }
 
-  // ===== Календарь =====
+  // Переключение вкладок
+  window.switchTab = function(tab){
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    
+    if (tab === 'day') {
+      document.querySelectorAll('.tab')[0].classList.add('active');
+      $('view-day').classList.add('active');
+      renderWeek();
+      renderGrid();
+    } else {
+      document.querySelectorAll('.tab')[1].classList.add('active');
+      $('view-week').classList.add('active');
+      renderWeekView();
+    }
+  };
+
+  // ===== ВКЛАДКА ДЕНЬ =====
   function renderWeek(){
     const daysEl = $('weekDays'); daysEl.innerHTML = '';
     const todayStr = fmt(new Date());
@@ -166,11 +230,10 @@
     const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
     $('weekTitle').textContent = t1 + ' — ' + t2;
 
-    $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); };
-    $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); };
+    $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); renderWeekView(); };
+    $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); renderWeekView(); };
   }
 
-  // ===== Сетка времени =====
   function renderGrid(){
     const d = new Date(selectedDate+'T00:00:00');
     $('dayLabel').textContent = 'Занятия · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
@@ -183,12 +246,10 @@
       const slotEl = document.createElement('div');
       slotEl.className = 'slot';
       
-      // Время
       const timeEl = document.createElement('div');
       timeEl.className = 'time'; timeEl.textContent = time;
       slotEl.appendChild(timeEl);
 
-      // Имя
       const infoEl = document.createElement('div');
       infoEl.className = 'info';
       const input = document.createElement('input');
@@ -200,7 +261,7 @@
         const newName = input.value.trim();
         if (newName) {
           if (appointment) appointment.name = newName;
-          else data.push({ id: 's'+Math.random().toString(36).slice(2,9), date: selectedDate, time: time, name: newName });
+          else data.push({ id: 's'+Math.random().toString(36).slice(2,9), date: selectedDate, time: time, name: newName, status: 'confirmed' });
           save(); renderWeek();
         } else {
           if (appointment) { data = data.filter(s => s.id !== appointment.id); save(); renderWeek(); renderGrid(); }
@@ -210,13 +271,18 @@
       infoEl.appendChild(input);
       slotEl.appendChild(infoEl);
 
-      // Кнопка удаления
+      // Цветной статус (если есть запись)
       if (appointment) {
+        const statusEl = document.createElement('span');
+        statusEl.className = 'status confirmed';
+        statusEl.textContent = 'Подтв.';
+        slotEl.appendChild(statusEl);
+
         const delBtn = document.createElement('button');
         delBtn.className = 'del'; delBtn.innerHTML = '×';
         delBtn.onclick = () => {
           data = data.filter(s => s.id !== appointment.id);
-          save(); renderWeek(); renderGrid();
+          save(); renderWeek(); renderGrid(); renderWeekView();
         };
         slotEl.appendChild(delBtn);
       } else {
@@ -227,6 +293,64 @@
     });
   }
 
+  // ===== ВКЛАДКА НЕДЕЛЯ (Разрез) =====
+  function renderWeekView(){
+    const container = $('weekViewContent');
+    container.innerHTML = '';
+
+    const end = addDays(weekStart, 6);
+    const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
+    const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
+    
+    // Заголовок недели
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:16px; font-weight:700; margin-bottom:16px; text-align:center;';
+    title.textContent = t1 + ' — ' + t2;
+    container.appendChild(title);
+
+    // Проходим по всем 7 дням
+    for (let i=0; i<7; i++){
+      const d = addDays(weekStart, i);
+      const ds = fmt(d);
+      
+      // Записи на этот день
+      const dayAppointments = data
+        .filter(s => s.date === ds && s.name)
+        .sort((a,b) => a.time.localeCompare(b.time));
+
+      const block = document.createElement('div');
+      block.className = 'week-day-block';
+
+      // Заголовок дня
+      const dayTitle = document.createElement('div');
+      dayTitle.className = 'week-day-title';
+      dayTitle.innerHTML = `${DOW_FULL[i]} <span class="date">${d.getDate()} ${MONTHS[d.getMonth()]}</span>`;
+      block.appendChild(dayTitle);
+
+      if (dayAppointments.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-day';
+        empty.textContent = 'Нет записей';
+        block.appendChild(empty);
+      } else {
+        // Выводим только те часы, где есть записи
+        dayAppointments.forEach(appt => {
+          const slot = document.createElement('div');
+          slot.className = 'week-slot';
+          slot.innerHTML = `
+            <div class="time">${appt.time}</div>
+            <div class="name">${appt.name}</div>
+            <span class="status confirmed">Подтв.</span>
+          `;
+          block.appendChild(slot);
+        });
+      }
+
+      container.appendChild(block);
+    }
+  }
+
+  // Запуск
   renderWeek();
   renderGrid();
 })();
