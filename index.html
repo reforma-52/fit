@@ -15,8 +15,10 @@
     padding-bottom:20px;
   }
   
+  /* Увеличили ширину до 800px для ПК */
   .app-container {
-    max-width: 480px; margin: 0 auto; background: #f4f5f7;
+    max-width: 800px; 
+    margin: 0 auto; background: #f4f5f7;
     min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1);
     position: relative; overflow-x: hidden;
   }
@@ -73,7 +75,15 @@
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
 
-  .time-grid { display:flex; flex-direction:column; gap:10px; }
+  /* Сетка: на телефоне 1 колонка, на ПК 2 колонки */
+  .time-grid { 
+    display:grid; 
+    grid-template-columns: 1fr; 
+    gap:10px; 
+  }
+  @media (min-width: 700px) {
+    .time-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  }
 
   .slot {
     background:#fff; border-radius:16px; padding:14px 15px; 
@@ -118,7 +128,8 @@
   }
   .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
 
-  .week-view { padding:18px; }
+  /* Вкладка Неделя и Статистика (тоже расширим для ПК) */
+  .week-view, .stats-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
   .week-day-title .date { color:#8a90a2; font-weight:500; font-size:13px; }
@@ -131,7 +142,6 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  .stats-view { padding:18px; }
   .stat-card {
     background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
     box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
@@ -148,7 +158,6 @@
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
 
-  /* Индикатор загрузки */
   .sync-status {
     position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff;
     padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600;
@@ -228,17 +237,13 @@ async function loadFromSheet() {
   }
 }
 
-// Мгновенное сохранение в память и отложенная отправка в Google
 function saveData() {
-  // 1. Мгновенно сохраняем в память телефона/ПК
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
   
-  // 2. Показываем индикатор
   const status = $('syncStatus');
   status.classList.add('show');
   status.textContent = 'Сохранение...';
 
-  // 3. Отправляем в Гугл в фоне (с небольшой задержкой, чтобы не спамить)
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     try {
@@ -254,7 +259,7 @@ function saveData() {
       status.style.background = '#e94560';
       setTimeout(() => { status.classList.remove('show'); status.style.background = '#1a1a2e'; }, 3000);
     }
-  }, 500); // Ждем полсекунды после последнего ввода
+  }, 500);
 }
 
 window.switchTab = function(tab){
@@ -350,7 +355,7 @@ function renderGrid(){
           item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
           data.push(item);
         }
-        saveData(); renderGrid(); renderWeek(); // Перерисовываем сетку, чтобы появилось поле суммы
+        saveData(); renderGrid(); renderWeek(); 
       } else {
         if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
       }
