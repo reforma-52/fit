@@ -30,8 +30,9 @@
     padding-bottom:var(--safe-bottom);
     overscroll-behavior-y:none;
     -webkit-font-smoothing:antialiased;
+    padding-bottom: calc(80px + var(--safe-bottom));
   }
-  .app{max-width:520px;margin:0 auto;padding:0 16px 40px}
+  .app{max-width:520px;margin:0 auto;padding:0 16px 20px}
 
   header{
     display:flex;align-items:center;justify-content:space-between;
@@ -45,6 +46,20 @@
     display:flex;align-items:center;justify-content:center;
     font-weight:700;color:#05261b;font-size:18px;
   }
+
+  /* Табы */
+  .tabs{
+    display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:16px;
+  }
+  .tabs button{
+    flex:1;padding:10px;border:none;background:transparent;color:var(--muted);
+    font-size:14px;font-weight:600;border-radius:10px;transition:.2s;
+  }
+  .tabs button.active{background:var(--card2);color:var(--text)}
+  .tabs button:active{opacity:.7}
+
+  .view{display:none}
+  .view.active{display:block}
 
   /* Неделя */
   .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -83,23 +98,36 @@
   }
   .empty .icon{font-size:34px;display:block;margin-bottom:10px;opacity:.6}
 
+  /* Карточка занятия (универсальная для дня и недели) */
   .class-card{
     background:var(--card);border-radius:var(--radius);
     padding:14px;margin-bottom:10px;
     display:flex;gap:12px;align-items:flex-start;
     border-left:3px solid var(--accent);
+    transition:.15s;
   }
+  .class-card:active{background:var(--card2)}
   .class-time{
     font-size:14px;font-weight:700;color:var(--accent);
     min-width:52px;padding-top:2px;
   }
   .class-body{flex:1;min-width:0}
   .class-body h3{font-size:15px;font-weight:600;margin-bottom:3px}
-  .class-body .clients{
+  .class-body .meta{
     font-size:13px;color:var(--muted);
-    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;
   }
-  .class-body .clients b{color:var(--text);font-weight:500}
+  .class-body .meta b{color:var(--text);font-weight:500}
+  
+  .clients-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .client-chip{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--card2);border-radius:10px;padding:9px 12px;font-size:14px;
+  }
+  .client-chip:active{background:#2e2e2e}
+  .client-chip .x{color:var(--danger);font-size:16px;padding:2px 6px;font-weight:600}
+  .client-chip .edit-hint{color:var(--muted);font-size:11px;margin-left:6px}
+
   .class-actions{display:flex;gap:8px;margin-top:10px}
   .class-actions button{
     flex:1;padding:9px;border-radius:10px;border:none;
@@ -109,12 +137,36 @@
   .btn-add:active{background:rgba(0,229,160,.25)}
   .btn-del{background:rgba(255,77,94,.12);color:var(--danger);flex:0 0 44px!important}
   .btn-del:active{background:rgba(255,77,94,.25)}
-  .clients-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-  .client-chip{
-    display:flex;align-items:center;justify-content:space-between;
-    background:var(--card2);border-radius:10px;padding:8px 10px;font-size:13px;
+
+  /* Недельный обзор */
+  .week-section{margin-bottom:20px}
+  .week-section h3{
+    font-size:14px;font-weight:600;color:var(--muted);
+    margin-bottom:10px;text-transform:capitalize;
+    display:flex;align-items:center;gap:8px;
   }
-  .client-chip .x{color:var(--danger);font-size:16px;padding:0 4px}
+  .week-section h3.today-h{color:var(--accent)}
+  .week-section .day-badge{
+    font-size:11px;padding:2px 8px;border-radius:10px;
+    background:rgba(0,229,160,.13);color:var(--accent);font-weight:600;
+  }
+  .week-compact{
+    background:var(--card);border-radius:14px;padding:12px 14px;
+    display:flex;gap:12px;align-items:center;
+    margin-bottom:8px;border-left:3px solid var(--accent);
+  }
+  .week-compact:active{background:var(--card2)}
+  .week-compact .wc-time{font-weight:700;color:var(--accent);min-width:48px;font-size:14px}
+  .week-compact .wc-body{flex:1;min-width:0}
+  .week-compact .wc-body h4{font-size:14px;font-weight:600;margin-bottom:2px}
+  .week-compact .wc-body .wc-meta{font-size:12px;color:var(--muted)}
+  .week-compact .wc-clients{
+    font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap;
+  }
+  .week-empty{
+    text-align:center;padding:20px;color:var(--muted);font-size:13px;
+    background:var(--card);border-radius:14px;
+  }
 
   /* FAB */
   .fab{
@@ -129,7 +181,7 @@
   @media(max-width:520px){.fab{right:16px}}
   .fab:active{transform:scale(.94)}
 
-  /* Модалка */
+  /* Модалки */
   .overlay{
     position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
     display:none;align-items:flex-end;justify-content:center;z-index:100;
@@ -177,33 +229,57 @@
     <div class="avatar">Т</div>
   </header>
 
-  <div class="week-nav">
-    <div class="month" id="monthLabel"></div>
-    <div class="nav-btns">
-      <button id="prevWeek">‹</button>
-      <button id="nextWeek">›</button>
+  <div class="tabs">
+    <button id="tabDay" class="active">День</button>
+    <button id="tabWeek">Вся неделя</button>
+  </div>
+
+  <!-- Вкладка День -->
+  <div class="view active" id="viewDay">
+    <div class="week-nav">
+      <div class="month" id="monthLabel"></div>
+      <div class="nav-btns">
+        <button id="prevWeek">‹</button>
+        <button id="nextWeek">›</button>
+      </div>
     </div>
+
+    <div class="week" id="weekGrid"></div>
+
+    <div class="section-title">
+      <h2 id="dayTitle"></h2>
+      <span id="dayCount"></span>
+    </div>
+
+    <div id="classesList"></div>
   </div>
 
-  <div class="week" id="weekGrid"></div>
-
-  <div class="section-title">
-    <h2 id="dayTitle"></h2>
-    <span id="dayCount"></span>
+  <!-- Вкладка Неделя -->
+  <div class="view" id="viewWeek">
+    <div class="week-nav">
+      <div class="month" id="monthLabelW"></div>
+      <div class="nav-btns">
+        <button id="prevWeekW">‹</button>
+        <button id="nextWeekW">›</button>
+      </div>
+    </div>
+    <div id="weekOverview"></div>
   </div>
-
-  <div id="classesList"></div>
 </div>
 
 <button class="fab" id="fabAdd">+</button>
 
-<!-- Модалка добавления занятия -->
+<!-- Модалка занятия (создание/редактирование) -->
 <div class="overlay" id="overlay">
   <div class="sheet">
     <h3 id="sheetTitle">Новое занятие</h3>
     <div class="field">
       <label>Название / клиент</label>
       <input type="text" id="inpName" placeholder="Например: Персональная тренировка">
+    </div>
+    <div class="field">
+      <label>Дата</label>
+      <input type="date" id="inpDate">
     </div>
     <div class="field">
       <label>Время</label>
@@ -225,17 +301,17 @@
   </div>
 </div>
 
-<!-- Модалка добавления клиента -->
+<!-- Модалка клиента (создание/переименование) -->
 <div class="overlay" id="clientOverlay">
   <div class="sheet">
-    <h3>Записать клиента</h3>
+    <h3 id="clientSheetTitle">Записать клиента</h3>
     <div class="field">
       <label>Имя клиента</label>
       <input type="text" id="clientName" placeholder="Введите имя">
     </div>
     <div class="actions">
       <button class="btn-cancel" id="clientCancel">Отмена</button>
-      <button class="btn-save" id="clientSave">Записать</button>
+      <button class="btn-save" id="clientSave">Готово</button>
     </div>
   </div>
 </div>
@@ -245,18 +321,20 @@
 <script>
 (function(){
   // ---------- Данные ----------
-  const STORAGE_KEY = 'trainer_schedule_v1';
+  const STORAGE_KEY = 'trainer_schedule_v2';
   let data = load();
   let selectedDate = toISO(new Date());
   let editingClassId = null;
   let currentClassId = null;
+  let editingClientIdx = null;
+  let currentTab = 'day';
+  let weekViewStart = getWeekStart(selectedDate);
 
   function load(){
     try{
       const raw = localStorage.getItem(STORAGE_KEY);
       if(raw) return JSON.parse(raw);
     }catch(e){}
-    // демо-данные
     const today = new Date();
     const iso = toISO(today);
     return {
@@ -276,17 +354,35 @@
   function fmtDate(s){
     return parseISO(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
   }
-
-  // ---------- Календарь ----------
-  function getWeekStart(dateStr){
-    const d = parseISO(dateStr);
-    const dow = (d.getDay()+6)%7; // Пн=0
-    const start = new Date(d);
-    start.setDate(d.getDate()-dow);
-    return start;
+  function fmtDateShort(s){
+    return parseISO(s).toLocaleDateString('ru-RU',{weekday:'long', day:'numeric', month:'long'});
   }
 
-  function renderWeek(){
+  function getWeekStart(dateStr){
+    const d = parseISO(dateStr);
+    const dow = (d.getDay()+6)%7;
+    const start = new Date(d);
+    start.setDate(d.getDate()-dow);
+    return toISO(start);
+  }
+  function addDays(iso, n){
+    const d = parseISO(iso); d.setDate(d.getDate()+n); return toISO(d);
+  }
+
+  // ---------- Табы ----------
+  document.getElementById('tabDay').onclick = ()=> setTab('day');
+  document.getElementById('tabWeek').onclick = ()=> setTab('week');
+  function setTab(t){
+    currentTab = t;
+    document.getElementById('tabDay').classList.toggle('active', t==='day');
+    document.getElementById('tabWeek').classList.toggle('active', t==='week');
+    document.getElementById('viewDay').classList.toggle('active', t==='day');
+    document.getElementById('viewWeek').classList.toggle('active', t==='week');
+    renderAll();
+  }
+
+  // ---------- Календарь ----------
+  function renderWeekStrip(){
     const start = getWeekStart(selectedDate);
     const grid = document.getElementById('weekGrid');
     grid.innerHTML = '';
@@ -294,9 +390,8 @@
     const dows = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 
     for(let i=0;i<7;i++){
-      const d = new Date(start);
-      d.setDate(start.getDate()+i);
-      const iso = toISO(d);
+      const iso = addDays(start, i);
+      const d = parseISO(iso);
       const count = data.classes.filter(c=>c.date===iso).length;
       const el = document.createElement('div');
       el.className = 'day';
@@ -311,16 +406,17 @@
       grid.appendChild(el);
     }
 
-    // month label
-    const end = new Date(start); end.setDate(start.getDate()+6);
-    const mLbl = start.getMonth()===end.getMonth()
-      ? start.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})
-      : start.toLocaleDateString('ru-RU',{month:'short'}) + ' – ' + end.toLocaleDateString('ru-RU',{month:'short',year:'numeric'});
+    const end = addDays(start, 6);
+    const s = parseISO(start), e = parseISO(end);
+    const mLbl = s.getMonth()===e.getMonth()
+      ? s.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})
+      : s.toLocaleDateString('ru-RU',{month:'short'}) + ' – ' + e.toLocaleDateString('ru-RU',{month:'short',year:'numeric'});
     document.getElementById('monthLabel').textContent = mLbl;
+    document.getElementById('monthLabelW').textContent = mLbl;
   }
 
-  // ---------- Занятия ----------
-  function renderClasses(){
+  // ---------- Список занятий (день) ----------
+  function renderDayClasses(){
     const list = document.getElementById('classesList');
     const items = data.classes
       .filter(c=>c.date===selectedDate)
@@ -337,27 +433,95 @@
     }
 
     list.innerHTML = '';
-    items.forEach(c=>{
-      const card = document.createElement('div');
-      card.className = 'class-card';
-      const clientsHtml = c.clients.length
-        ? `<div class="clients-list">${c.clients.map((n,idx)=>
-            `<div class="client-chip"><span>${esc(n)}</span><span class="x" data-cid="${c.id}" data-idx="${idx}">✕</span></div>`).join('')}</div>`
-        : '';
-      card.innerHTML = `
-        <div class="class-time">${c.time}</div>
-        <div class="class-body">
-          <h3>${esc(c.name)}</h3>
-          <div class="clients">${c.duration} мин · <b>${c.clients.length}</b> ${plural(c.clients.length,'клиент','клиента','клиентов')}</div>
-          ${clientsHtml}
-          <div class="class-actions">
-            <button class="btn-add" data-add="${c.id}">+ Записать клиента</button>
-            <button class="btn-del" data-del="${c.id}">✕</button>
-          </div>
+    items.forEach(c=> list.appendChild(buildClassCard(c)));
+  }
+
+  function buildClassCard(c){
+    const card = document.createElement('div');
+    card.className = 'class-card';
+    card.dataset.id = c.id;
+
+    const clientsHtml = c.clients.length
+      ? `<div class="clients-list">${c.clients.map((n,idx)=>
+          `<div class="client-chip" data-edit-client="${c.id}" data-idx="${idx}">
+             <span>${esc(n)} <span class="edit-hint">✎</span></span>
+             <span class="x" data-remove-client="${c.id}" data-idx="${idx}">✕</span>
+           </div>`).join('')}</div>`
+      : '';
+
+    card.innerHTML = `
+      <div class="class-time">${c.time}</div>
+      <div class="class-body">
+        <h3>${esc(c.name)}</h3>
+        <div class="meta">${c.duration} мин · <b>${c.clients.length}</b> ${plural(c.clients.length,'клиент','клиента','клиентов')}</div>
+        ${clientsHtml}
+        <div class="class-actions">
+          <button class="btn-add" data-add="${c.id}">+ Записать</button>
+          <button class="btn-del" data-del="${c.id}">✕</button>
         </div>
-      `;
-      list.appendChild(card);
+      </div>
+    `;
+    // редактирование занятия по тапу на карточку
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('button') || e.target.closest('[data-edit-client]') || e.target.closest('[data-remove-client]')) return;
+      openClassModal(c.id);
     });
+    return card;
+  }
+
+  // ---------- Недельный обзор ----------
+  function renderWeekOverview(){
+    const wrap = document.getElementById('weekOverview');
+    wrap.innerHTML = '';
+    const start = weekViewStart;
+    const todayISO = toISO(new Date());
+    const dows = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+    let total = 0;
+
+    for(let i=0;i<7;i++){
+      const iso = addDays(start, i);
+      const items = data.classes
+        .filter(c=>c.date===iso)
+        .sort((a,b)=> a.time.localeCompare(b.time));
+      total += items.length;
+
+      const sec = document.createElement('div');
+      sec.className = 'week-section';
+
+      const isToday = iso===todayISO;
+      const dateLabel = parseISO(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+      const h = document.createElement('h3');
+      if(isToday) h.classList.add('today-h');
+      h.innerHTML = `${dows[i]}, ${dateLabel} ${isToday?'<span class="day-badge">Сегодня</span>':''}`;
+      sec.appendChild(h);
+
+      if(!items.length){
+        const e = document.createElement('div');
+        e.className = 'week-empty';
+        e.textContent = 'Нет занятий';
+        sec.appendChild(e);
+      } else {
+        items.forEach(c=>{
+          const row = document.createElement('div');
+          row.className = 'week-compact';
+          row.innerHTML = `
+            <div class="wc-time">${c.time}</div>
+            <div class="wc-body">
+              <h4>${esc(c.name)}</h4>
+              <div class="wc-meta">${c.duration} мин · ${c.clients.length} ${plural(c.clients.length,'клиент','клиента','клиентов')}${c.clients.length?': '+c.clients.map(esc).join(', '):''}</div>
+            </div>
+            <div class="wc-clients">${c.clients.length} 👤</div>
+          `;
+          row.onclick = ()=>{ openClassModal(c.id); };
+          sec.appendChild(row);
+        });
+      }
+      wrap.appendChild(sec);
+    }
+
+    if(total===0){
+      wrap.innerHTML = `<div class="empty"><span class="icon">📆</span>На этой неделе нет занятий.<br>Нажмите «+», чтобы добавить первое.</div>`;
+    }
   }
 
   function plural(n, one, few, many){
@@ -368,57 +532,108 @@
   }
   function esc(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
-  // ---------- Рендер ----------
-  function renderAll(){ renderWeek(); renderClasses(); }
+  function renderAll(){
+    renderWeekStrip();
+    if(currentTab==='day') renderDayClasses();
+    else renderWeekOverview();
+  }
 
-  // ---------- Обработчики ----------
+  // ---------- Навигация ----------
   document.getElementById('prevWeek').onclick = ()=>{
-    const d = parseISO(selectedDate); d.setDate(d.getDate()-7);
-    selectedDate = toISO(d); renderAll();
+    selectedDate = addDays(selectedDate, -7); renderAll();
   };
   document.getElementById('nextWeek').onclick = ()=>{
-    const d = parseISO(selectedDate); d.setDate(d.getDate()+7);
-    selectedDate = toISO(d); renderAll();
+    selectedDate = addDays(selectedDate, 7); renderAll();
+  };
+  document.getElementById('prevWeekW').onclick = ()=>{
+    weekViewStart = addDays(weekViewStart, -7); renderAll();
+  };
+  document.getElementById('nextWeekW').onclick = ()=>{
+    weekViewStart = addDays(weekViewStart, 7); renderAll();
   };
 
-  // FAB — новое занятие
+  // ---------- Модалка занятия ----------
   const overlay = document.getElementById('overlay');
-  document.getElementById('fabAdd').onclick = ()=>{
-    editingClassId = null;
-    document.getElementById('sheetTitle').textContent = 'Новое занятие';
-    document.getElementById('inpName').value = '';
-    document.getElementById('inpTime').value = '10:00';
-    document.getElementById('inpDur').value = '60';
+  const sheetTitle = document.getElementById('sheetTitle');
+
+  function openClassModal(id){
+    editingClassId = id || null;
+    if(id){
+      const c = data.classes.find(x=>x.id===id);
+      if(!c) return;
+      sheetTitle.textContent = 'Редактировать занятие';
+      document.getElementById('inpName').value = c.name;
+      document.getElementById('inpDate').value = c.date;
+      document.getElementById('inpTime').value = c.time;
+      document.getElementById('inpDur').value = String(c.duration);
+    } else {
+      sheetTitle.textContent = 'Новое занятие';
+      document.getElementById('inpName').value = '';
+      document.getElementById('inpDate').value = selectedDate;
+      document.getElementById('inpTime').value = '10:00';
+      document.getElementById('inpDur').value = '60';
+    }
     overlay.classList.add('active');
     setTimeout(()=>document.getElementById('inpName').focus(),250);
-  };
+  }
 
+  document.getElementById('fabAdd').onclick = ()=> openClassModal(null);
   document.getElementById('cancelBtn').onclick = ()=> overlay.classList.remove('active');
   overlay.onclick = e=>{ if(e.target===overlay) overlay.classList.remove('active'); };
 
   document.getElementById('saveBtn').onclick = ()=>{
     const name = document.getElementById('inpName').value.trim();
+    const date = document.getElementById('inpDate').value;
     const time = document.getElementById('inpTime').value;
     const duration = Number(document.getElementById('inpDur').value);
     if(!name){ showToast('Введите название'); return; }
-    data.classes.push({id:uid(), date:selectedDate, time, duration, name, clients:[]});
-    save(); overlay.classList.remove('active'); renderAll();
-    showToast('Занятие добавлено');
+    if(!date){ showToast('Выберите дату'); return; }
+
+    if(editingClassId){
+      const c = data.classes.find(x=>x.id===editingClassId);
+      if(c){ c.name=name; c.date=date; c.time=time; c.duration=duration; }
+      showToast('Занятие обновлено');
+    } else {
+      data.classes.push({id:uid(), date, time, duration, name, clients:[]});
+      showToast('Занятие добавлено');
+    }
+    save();
+    selectedDate = date; // переключаемся на дату занятия
+    overlay.classList.remove('active');
+    renderAll();
   };
 
-  // Делегирование кликов по карточкам
+  // ---------- Делегирование кликов ----------
   document.getElementById('classesList').addEventListener('click', e=>{
-    const addBtn = e.target.closest('[data-add]');
-    const delBtn = e.target.closest('[data-del]');
-    const xBtn = e.target.closest('[data-cid]');
-
-    if(addBtn){
-      currentClassId = addBtn.dataset.add;
-      document.getElementById('clientName').value = '';
-      document.getElementById('clientOverlay').classList.add('active');
-      setTimeout(()=>document.getElementById('clientName').focus(),250);
+    // удалить клиента
+    const removeClient = e.target.closest('[data-remove-client]');
+    if(removeClient){
+      e.stopPropagation();
+      const c = data.classes.find(x=>x.id===removeClient.dataset.removeClient);
+      if(c){
+        c.clients.splice(Number(removeClient.dataset.idx),1);
+        save(); renderAll();
+      }
+      return;
     }
+    // редактировать клиента
+    const editClient = e.target.closest('[data-edit-client]');
+    if(editClient){
+      e.stopPropagation();
+      openClientModal(editClient.dataset.editClient, Number(editClient.dataset.idx));
+      return;
+    }
+    // добавить клиента
+    const addBtn = e.target.closest('[data-add]');
+    if(addBtn){
+      e.stopPropagation();
+      openClientModal(addBtn.dataset.add, null);
+      return;
+    }
+    // удалить занятие
+    const delBtn = e.target.closest('[data-del]');
     if(delBtn){
+      e.stopPropagation();
       const id = delBtn.dataset.del;
       const cls = data.classes.find(c=>c.id===id);
       if(confirm(`Удалить занятие «${cls.name}»?`)){
@@ -426,23 +641,46 @@
         save(); renderAll(); showToast('Занятие удалено');
       }
     }
-    if(xBtn){
-      const c = data.classes.find(x=>x.id===xBtn.dataset.cid);
-      if(c){ c.clients.splice(Number(xBtn.dataset.idx),1); save(); renderAll(); }
-    }
   });
 
-  // Модалка клиента
+  // ---------- Модалка клиента ----------
   const clientOverlay = document.getElementById('clientOverlay');
+  const clientSheetTitle = document.getElementById('clientSheetTitle');
+
+  function openClientModal(classId, editIdx){
+    currentClassId = classId;
+    editingClientIdx = editIdx;
+    const c = data.classes.find(x=>x.id===classId);
+    if(!c) return;
+
+    if(editIdx!==null && editIdx!==undefined){
+      clientSheetTitle.textContent = 'Переименовать клиента';
+      document.getElementById('clientName').value = c.clients[editIdx];
+    } else {
+      clientSheetTitle.textContent = 'Записать клиента';
+      document.getElementById('clientName').value = '';
+    }
+    clientOverlay.classList.add('active');
+    setTimeout(()=>document.getElementById('clientName').focus(),250);
+  }
+
   document.getElementById('clientCancel').onclick = ()=> clientOverlay.classList.remove('active');
   clientOverlay.onclick = e=>{ if(e.target===clientOverlay) clientOverlay.classList.remove('active'); };
   document.getElementById('clientSave').onclick = ()=>{
     const name = document.getElementById('clientName').value.trim();
     if(!name){ showToast('Введите имя'); return; }
     const c = data.classes.find(x=>x.id===currentClassId);
-    if(c){ c.clients.push(name); save(); renderAll(); }
+    if(c){
+      if(editingClientIdx!==null && editingClientIdx!==undefined){
+        c.clients[editingClientIdx] = name;
+        showToast('Клиент обновлён');
+      } else {
+        c.clients.push(name);
+        showToast('Клиент записан');
+      }
+      save(); renderAll();
+    }
     clientOverlay.classList.remove('active');
-    showToast('Клиент записан');
   };
   document.getElementById('clientName').addEventListener('keydown', e=>{
     if(e.key==='Enter') document.getElementById('clientSave').click();
@@ -457,7 +695,6 @@
     toastTimer = setTimeout(()=>t.classList.remove('show'),1800);
   }
 
-  // Приветствие
   function greeting(){
     const h = new Date().getHours();
     const g = h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
@@ -469,7 +706,6 @@
   greeting();
   renderAll();
 
-  // Предотвратить bounce при скролле модалки
   document.querySelectorAll('.sheet').forEach(s=>{
     s.addEventListener('touchmove', e=>e.stopPropagation(), {passive:true});
   });
