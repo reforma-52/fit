@@ -8,22 +8,17 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   
-  /* Центрирование для ПК */
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background:#e8eaef; /* Чуть темнее фон вне приложения */
+    background:#e8eaef;
     color:#1a1a2e; min-height:100vh;
     padding-bottom:20px;
   }
   
   .app-container {
-    max-width: 480px;
-    margin: 0 auto;
-    background: #f4f5f7;
-    min-height: 100vh;
-    box-shadow: 0 0 20px rgba(0,0,0,0.1);
-    position: relative;
-    overflow-x: hidden;
+    max-width: 480px; margin: 0 auto; background: #f4f5f7;
+    min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    position: relative; overflow-x: hidden;
   }
 
   header {
@@ -34,19 +29,15 @@
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
 
-  /* ==== Вкладки ==== */
   .tabs { display:flex; background:#fff; border-bottom:1px solid #eef0f4; }
   .tab {
     flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600;
     color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent;
-    transition:all .2s;
   }
   .tab.active { color:#1a1a2e; border-bottom-color:#e94560; }
-
   .view { display:none; }
   .view.active { display:block; }
 
-  /* ==== Навигация по неделям ==== */
   .week-nav {
     display:flex; align-items:center; justify-content:space-between;
     padding:14px 18px 8px; background:#fff;
@@ -78,7 +69,6 @@
   .day-cell .dot { width:5px; height:5px; border-radius:50%; background:#e94560; margin:3px auto 0; }
   .day-cell.active .dot { background:#fff; }
 
-  /* ==== Сетка занятий ==== */
   .section { padding:18px 18px 0; }
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
@@ -128,7 +118,6 @@
   }
   .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
 
-  /* ==== Вкладка Неделя ==== */
   .week-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
@@ -142,7 +131,6 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  /* ==== Вкладка Статистика ==== */
   .stats-view { padding:18px; }
   .stat-card {
     background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
@@ -159,6 +147,14 @@
   .stat-row .day-name { color:#1a1a2e; font-weight:600; }
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
+
+  /* Индикатор загрузки */
+  .sync-status {
+    position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff;
+    padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600;
+    opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100;
+  }
+  .sync-status.show { opacity:1; }
 </style>
 </head>
 <body>
@@ -175,7 +171,6 @@
     <div class="tab" onclick="switchTab('stats')">Статистика</div>
   </div>
 
-  <!-- ================= ВКЛАДКА ДЕНЬ ================= -->
   <div id="view-day" class="view active">
     <div class="week-nav">
       <button id="prevWeek">‹</button>
@@ -189,19 +184,18 @@
     </div>
   </div>
 
-  <!-- ================= ВКЛАДКА НЕДЕЛЯ ================= -->
   <div id="view-week" class="view">
     <div class="week-view" id="weekViewContent"></div>
   </div>
 
-  <!-- ================= ВКЛАДКА СТАТИСТИКА ================= -->
   <div id="view-stats" class="view">
     <div class="stats-view" id="statsContent"></div>
   </div>
 </div>
 
+<div class="sync-status" id="syncStatus">Сохранение...</div>
+
 <script>
-// Ваша ссылка на Google Apps Script
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarmsRSR7rpApKepdcE-W7FSfkG8vfDrwxHaxJHY9vFJWZ4PQg/exec';
 
 let weekStart = getMonday(new Date());
@@ -209,6 +203,7 @@ let selectedDate = fmt(new Date());
 let data = []; 
 
 const $ = id => document.getElementById(id);
+let syncTimeout;
 
 function getMonday(d){
   const x = new Date(d); x.setHours(0,0,0,0);
@@ -220,7 +215,6 @@ function fmt(d){
 }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
-// Загрузка данных из Google Таблицы
 async function loadFromSheet() {
   try {
     const res = await fetch(GAS_URL);
@@ -234,18 +228,33 @@ async function loadFromSheet() {
   }
 }
 
-// Сохранение данных в Google Таблицу
-async function saveToSheet() {
+// Мгновенное сохранение в память и отложенная отправка в Google
+function saveData() {
+  // 1. Мгновенно сохраняем в память телефона/ПК
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  try {
-    await fetch(GAS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
-    });
-  } catch(e) {
-    console.error('Ошибка сохранения', e);
-  }
+  
+  // 2. Показываем индикатор
+  const status = $('syncStatus');
+  status.classList.add('show');
+  status.textContent = 'Сохранение...';
+
+  // 3. Отправляем в Гугл в фоне (с небольшой задержкой, чтобы не спамить)
+  clearTimeout(syncTimeout);
+  syncTimeout = setTimeout(async () => {
+    try {
+      await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+      });
+      status.textContent = 'Сохранено ✓';
+      setTimeout(() => status.classList.remove('show'), 1500);
+    } catch(e) {
+      status.textContent = 'Ошибка сети!';
+      status.style.background = '#e94560';
+      setTimeout(() => { status.classList.remove('show'); status.style.background = '#1a1a2e'; }, 3000);
+    }
+  }, 500); // Ждем полсекунды после последнего ввода
 }
 
 window.switchTab = function(tab){
@@ -323,7 +332,7 @@ function renderGrid(){
         item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' };
         data.push(item);
       }
-      saveToSheet(); renderGrid();
+      saveData(); renderGrid();
     };
     slotEl.appendChild(timeInput);
 
@@ -341,9 +350,9 @@ function renderGrid(){
           item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
           data.push(item);
         }
-        saveToSheet(); renderWeek();
+        saveData(); renderGrid(); renderWeek(); // Перерисовываем сетку, чтобы появилось поле суммы
       } else {
-        if (isExisting) { data = data.filter(s => s.id !== item.id); saveToSheet(); renderWeek(); renderGrid(); }
+        if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
       }
     };
     nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
@@ -359,7 +368,7 @@ function renderGrid(){
       delBtn.className = 'del'; delBtn.innerHTML = '×';
       delBtn.onclick = () => {
         data = data.filter(s => s.id !== item.id);
-        saveToSheet(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
+        saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
       };
       slotEl.appendChild(delBtn);
     } else {
@@ -375,7 +384,7 @@ function renderGrid(){
       priceInput.value = item.price || '';
       priceInput.onblur = () => {
         item.price = priceInput.value ? Number(priceInput.value) : '';
-        saveToSheet(); renderStats();
+        saveData(); renderStats();
       };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
