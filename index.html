@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#1a1a2e">
-<title>FitTrainer — Расписание</title>
+<title>FitTrainer — Запись клиентов</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
@@ -56,50 +56,41 @@
   }
   .day-cell.active .dot { background:#fff; }
 
-  /* ==== Сетка времени ==== */
+  /* ==== Список занятий ==== */
   .section { padding:18px 18px 0; }
   .section-head {
     display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
   }
   .section-head h2 { font-size:15px; font-weight:700; }
 
-  .time-grid {
-    display:flex; flex-direction:column; gap:8px;
+  .slots-container {
+    display:flex; flex-direction:column; gap:10px;
   }
 
-  .time-slot {
-    display:flex; align-items:stretch; background:#fff; border-radius:14px;
-    box-shadow:0 2px 6px rgba(20,25,45,.04); overflow:hidden;
-    min-height:52px;
+  .slot {
+    background:#fff; border-radius:16px; padding:14px 15px; 
+    display:flex; align-items:center; gap:13px;
+    box-shadow:0 2px 8px rgba(20,25,45,.06);
+    min-height:64px;
   }
-
-  .time-label {
-    width:65px; background:#fafbfc; display:flex; align-items:center; justify-content:center;
-    font-size:14px; font-weight:700; color:#1a1a2e; border-right:1px solid #eef0f4;
-    flex-shrink:0;
-  }
-
-  .time-content {
-    flex:1; display:flex; align-items:center; padding:0 14px;
-    cursor:pointer; transition:background .15s;
-  }
-  .time-content:active { background:#f4f6fa; }
   
-  .time-content .name { font-size:14px; font-weight:600; color:#1a1a2e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .time-content .empty-text { font-size:13px; color:#c3c7d1; font-style:italic; }
+  .slot .time {
+    font-size:15px; font-weight:800; color:#1a1a2e; min-width:52px;
+  }
   
-  /* Поле ввода */
-  .time-content input {
-    width:100%; border:none; background:transparent; font-size:15px; font-weight:600;
+  .slot .info { flex:1; min-width:0; display:flex; align-items:center; }
+  
+  .slot .info input {
+    width:100%; border:none; background:transparent; font-size:14px; font-weight:600;
     font-family:inherit; color:#1a1a2e; outline:none; padding:5px 0;
   }
-  .time-content input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
+  .slot .info input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
 
-  .del-btn {
+  .slot .del {
     background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
-    padding:0 14px; display:flex; align-items:center; justify-content:center;
+    padding:4px 2px 4px 6px; line-height:1;
   }
-  .del-btn:active { color:#e94560; }
+  .slot .del:active { color:#e94560; }
 
   .toast {
     position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(20px);
@@ -114,7 +105,7 @@
 
 <header>
   <h1>FitTrainer</h1>
-  <p>Расписание на день</p>
+  <p>Запись клиентов на занятия</p>
 </header>
 
 <div class="week-nav">
@@ -127,9 +118,9 @@
 
 <div class="section">
   <div class="section-head">
-    <h2 id="dayLabel">Расписание</h2>
+    <h2 id="dayLabel">Занятия</h2>
   </div>
-  <div class="time-grid" id="timeGrid">
+  <div class="slots-container" id="timeGrid">
     <!-- Сюда будут генерироваться слоты с 10:00 до 19:00 -->
   </div>
 </div>
@@ -141,7 +132,7 @@
   const DOW = ['пн','вт','ср','чт','пт','сб','вс'];
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   
-  // Генерируем часы с 10 до 19
+  // Часы с 10 до 19
   const HOURS = [];
   for(let i=10; i<=19; i++) {
     HOURS.push(String(i).padStart(2,'0') + ':00');
@@ -149,14 +140,14 @@
 
   let weekStart = getMonday(new Date());
   let selectedDate = fmt(new Date());
-  let data = load(); // Загрузка из localStorage
+  let data = load(); 
 
   const $ = id => document.getElementById(id);
 
   function getMonday(d){
     const x = new Date(d);
     x.setHours(0,0,0,0);
-    const day = (x.getDay()+6)%7;
+    const day = (x.getDay()+6)%7; 
     x.setDate(x.getDate()-day);
     return x;
   }
@@ -169,7 +160,6 @@
   function load(){
     try {
       const raw = localStorage.getItem('fitTrainerData');
-      // Если данных нет, возвращаем пустой массив, без демо-записей
       return raw ? JSON.parse(raw) : [];
     } catch(e){ return []; }
   }
@@ -186,7 +176,7 @@
     t._tid = setTimeout(()=>t.classList.remove('show'), 1800);
   }
 
-  // ===== Рендер календаря =====
+  // ===== Календарь недели =====
   function renderWeek(){
     const daysEl = $('weekDays');
     daysEl.innerHTML = '';
@@ -217,98 +207,85 @@
     $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); };
   }
 
-  // ===== Рендер сетки времени 10:00 - 19:00 =====
+  // ===== Сетка занятий (10:00 - 19:00) =====
   function renderGrid(){
     const d = new Date(selectedDate+'T00:00:00');
-    $('dayLabel').textContent = 'Расписание · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+    $('dayLabel').textContent = 'Занятия · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 
     const grid = $('timeGrid');
     grid.innerHTML = '';
 
     HOURS.forEach(time => {
-      // Ищем, есть ли запись на это время
       const appointment = data.find(s => s.date === selectedDate && s.time === time);
       
       const slotEl = document.createElement('div');
-      slotEl.className = 'time-slot';
+      slotEl.className = 'slot';
       
-      // Левая часть - время
-      const timeLabel = document.createElement('div');
-      timeLabel.className = 'time-label';
-      timeLabel.textContent = time;
-      slotEl.appendChild(timeLabel);
+      // Время
+      const timeEl = document.createElement('div');
+      timeEl.className = 'time';
+      timeEl.textContent = time;
+      slotEl.appendChild(timeEl);
 
-      // Правая часть - имя (ввод или текст)
-      const content = document.createElement('div');
-      content.className = 'time-content';
+      // Имя (инпут)
+      const infoEl = document.createElement('div');
+      infoEl.className = 'info';
       
-      if (appointment) {
-        // Если запись есть, показываем инпут для редактирования
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = appointment.name || '';
-        input.placeholder = 'Имя клиента';
-        
-        // Сохраняем при потере фокуса
-        input.onblur = () => {
-          const newName = input.value.trim();
-          if (newName) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = appointment ? appointment.name : '';
+      input.placeholder = 'Свободно';
+      
+      input.onblur = () => {
+        const newName = input.value.trim();
+        if (newName) {
+          if (appointment) {
+            // Обновляем существующую
             appointment.name = newName;
-            save();
-            renderWeek(); // Обновляем точки на календаре
           } else {
-            // Если стерли имя - удаляем запись
+            // Создаем новую, если ее не было
+            const newId = 's' + Math.random().toString(36).slice(2,9);
+            data.push({ id: newId, date: selectedDate, time: time, name: newName });
+          }
+          save();
+          renderWeek(); // Обновляем точки
+        } else {
+          // Если пусто - удаляем
+          if (appointment) {
             data = data.filter(s => s.id !== appointment.id);
             save();
             renderWeek();
-            renderGrid();
+            renderGrid(); // Перерисовываем, чтобы сбросить состояние
           }
-        };
-        
-        // Сохраняем по нажатию Enter
-        input.onkeydown = (e) => {
-          if (e.key === 'Enter') input.blur();
-        };
+        }
+      };
+      
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter') input.blur();
+      };
 
-        content.appendChild(input);
-        
-        // Кнопка удаления
+      infoEl.appendChild(input);
+      slotEl.appendChild(infoEl);
+
+      // Кнопка удаления (показываем только если есть запись)
+      if (appointment) {
         const delBtn = document.createElement('button');
-        delBtn.className = 'del-btn';
+        delBtn.className = 'del';
         delBtn.innerHTML = '×';
         delBtn.onclick = (e) => {
-          e.stopPropagation(); // Чтобы не фокусировать инпут
-          if (confirm('Удалить запись?')) {
-            data = data.filter(s => s.id !== appointment.id);
-            save();
-            renderWeek();
-            renderGrid();
-            toast('Запись удалена');
-          }
-        };
-        slotEl.appendChild(content);
-        slotEl.appendChild(delBtn);
-        
-        // Фокусируемся сразу, если запись пустая (только что создали)
-        if (!appointment.name) {
-          setTimeout(() => input.focus(), 50);
-        }
-      } else {
-        // Если записи нет, показываем подсказку
-        content.innerHTML = '<span class="empty-text">Свободно</span>';
-        content.onclick = () => {
-          // Создаем новую запись при клике
-          const newId = 's' + Math.random().toString(36).slice(2,9);
-          data.push({
-            id: newId,
-            date: selectedDate,
-            time: time,
-            name: '' // Пустое имя, пользователь введет сам
-          });
+          e.stopPropagation();
+          data = data.filter(s => s.id !== appointment.id);
           save();
-          renderGrid(); // Перерисовываем, чтобы появился инпут
+          renderWeek();
+          renderGrid();
+          toast('Запись удалена');
         };
-        slotEl.appendChild(content);
+        slotEl.appendChild(delBtn);
+      } else {
+        // Пустышка для выравнивания
+        const spacer = document.createElement('div');
+        spacer.style.width = '26px';
+        slotEl.appendChild(spacer);
       }
 
       grid.appendChild(slotEl);
