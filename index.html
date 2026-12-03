@@ -7,11 +7,25 @@
 <title>FitTrainer — Запись клиентов</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  
+  /* Центрирование для ПК */
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background:#f4f5f7; color:#1a1a2e; min-height:100vh;
+    background:#e8eaef; /* Чуть темнее фон вне приложения */
+    color:#1a1a2e; min-height:100vh;
     padding-bottom:20px;
   }
+  
+  .app-container {
+    max-width: 480px;
+    margin: 0 auto;
+    background: #f4f5f7;
+    min-height: 100vh;
+    box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    position: relative;
+    overflow-x: hidden;
+  }
+
   header {
     background:linear-gradient(135deg,#1a1a2e,#16213e);
     color:#fff; padding:20px 18px 16px; position:sticky; top:0; z-index:50;
@@ -20,17 +34,19 @@
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
 
-  /* Вкладки */
+  /* ==== Вкладки ==== */
   .tabs { display:flex; background:#fff; border-bottom:1px solid #eef0f4; }
   .tab {
     flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600;
     color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent;
+    transition:all .2s;
   }
   .tab.active { color:#1a1a2e; border-bottom-color:#e94560; }
+
   .view { display:none; }
   .view.active { display:block; }
 
-  /* Неделя */
+  /* ==== Навигация по неделям ==== */
   .week-nav {
     display:flex; align-items:center; justify-content:space-between;
     padding:14px 18px 8px; background:#fff;
@@ -62,7 +78,7 @@
   .day-cell .dot { width:5px; height:5px; border-radius:50%; background:#e94560; margin:3px auto 0; }
   .day-cell.active .dot { background:#fff; }
 
-  /* Сетка */
+  /* ==== Сетка занятий ==== */
   .section { padding:18px 18px 0; }
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
@@ -112,7 +128,7 @@
   }
   .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
 
-  /* Неделя вкладка */
+  /* ==== Вкладка Неделя ==== */
   .week-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
@@ -126,7 +142,7 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  /* Статистика */
+  /* ==== Вкладка Статистика ==== */
   .stats-view { padding:18px; }
   .stat-card {
     background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
@@ -147,36 +163,41 @@
 </head>
 <body>
 
-<header>
-  <h1>FitTrainer</h1>
-  <p>Запись клиентов на занятия</p>
-</header>
+<div class="app-container">
+  <header>
+    <h1>FitTrainer</h1>
+    <p>Запись клиентов на занятия</p>
+  </header>
 
-<div class="tabs">
-  <div class="tab active" onclick="switchTab('day')">День</div>
-  <div class="tab" onclick="switchTab('week')">Неделя</div>
-  <div class="tab" onclick="switchTab('stats')">Статистика</div>
-</div>
-
-<div id="view-day" class="view active">
-  <div class="week-nav">
-    <button id="prevWeek">‹</button>
-    <span class="week-title" id="weekTitle"></span>
-    <button id="nextWeek">›</button>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('day')">День</div>
+    <div class="tab" onclick="switchTab('week')">Неделя</div>
+    <div class="tab" onclick="switchTab('stats')">Статистика</div>
   </div>
-  <div class="week-days" id="weekDays"></div>
-  <div class="section">
-    <div class="section-head"><h2 id="dayLabel">Занятия</h2></div>
-    <div class="time-grid" id="timeGrid"></div>
+
+  <!-- ================= ВКЛАДКА ДЕНЬ ================= -->
+  <div id="view-day" class="view active">
+    <div class="week-nav">
+      <button id="prevWeek">‹</button>
+      <span class="week-title" id="weekTitle"></span>
+      <button id="nextWeek">›</button>
+    </div>
+    <div class="week-days" id="weekDays"></div>
+    <div class="section">
+      <div class="section-head"><h2 id="dayLabel">Занятия</h2></div>
+      <div class="time-grid" id="timeGrid"></div>
+    </div>
   </div>
-</div>
 
-<div id="view-week" class="view">
-  <div class="week-view" id="weekViewContent"></div>
-</div>
+  <!-- ================= ВКЛАДКА НЕДЕЛЯ ================= -->
+  <div id="view-week" class="view">
+    <div class="week-view" id="weekViewContent"></div>
+  </div>
 
-<div id="view-stats" class="view">
-  <div class="stats-view" id="statsContent"></div>
+  <!-- ================= ВКЛАДКА СТАТИСТИКА ================= -->
+  <div id="view-stats" class="view">
+    <div class="stats-view" id="statsContent"></div>
+  </div>
 </div>
 
 <script>
@@ -185,7 +206,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarm
 
 let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
-let data = []; // Данные синхронизируются с Google Таблицей
+let data = []; 
 
 const $ = id => document.getElementById(id);
 
@@ -207,7 +228,6 @@ async function loadFromSheet() {
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
-    // Если произошла ошибка, показываем данные из памяти телефона (если есть)
     const local = localStorage.getItem('fitTrainerData');
     if (local) data = JSON.parse(local);
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
@@ -216,9 +236,7 @@ async function loadFromSheet() {
 
 // Сохранение данных в Google Таблицу
 async function saveToSheet() {
-  // Дублируем в память телефона на случай пропадания интернета
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  
   try {
     await fetch(GAS_URL, {
       method: 'POST',
@@ -451,7 +469,6 @@ function renderStats(){
   container.appendChild(weekList);
 }
 
-// Запуск: загружаем данные из таблицы
 loadFromSheet();
 </script>
 </body>
