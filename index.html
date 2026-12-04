@@ -192,12 +192,8 @@
   .pdf-header { text-align: center; margin-bottom: 15px; }
   .pdf-header h2 { font-size: 18px; margin-bottom: 2px; }
   .pdf-header p { font-size: 12px; color: #666; }
-  
   .pdf-day-block { margin-bottom: 8px; page-break-inside: avoid; }
-  .pdf-day-title { 
-    font-size: 13px; font-weight: bold; border-bottom: 1px solid #ccc;
-    padding-bottom: 2px; margin-bottom: 4px;
-  }
+  .pdf-day-title { font-size: 13px; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin-bottom: 4px; }
   .pdf-slot { font-size: 12px; margin-bottom: 2px; line-height: 1.3; padding-left: 10px; }
   .pdf-empty { font-size: 11px; color: #888; font-style: italic; padding-left: 10px; }
 
@@ -334,6 +330,9 @@ async function loadFromSheet() {
   try {
     const res = await fetch(GAS_URL);
     data = await res.json();
+    // Защита: если скрипт вернул не массив, делаем его массивом
+    if (!Array.isArray(data)) data = [];
+    
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
@@ -395,13 +394,10 @@ function applyTemplate() {
 
   let addedCount = 0;
 
-  // Проходим по каждому дню текущего месяца
   for (let day = 1; day <= daysInMonth; day++) {
     const d = new Date(year, month, day);
-    if (d.getDay() === targetDay) { // Если это нужный день недели
+    if (d.getDay() === targetDay) { 
       const dateStr = fmt(d);
-      
-      // Проверяем, нет ли уже записи на это время в этот день
       const exists = data.some(s => s.date === dateStr && s.time === time);
       
       if (!exists) {
@@ -421,9 +417,9 @@ function applyTemplate() {
     saveData();
     renderGrid();
     closeTemplateModal();
-    alert(`Успешно добавлено ${addedCount} записей на текущий месяц.`);
+    alert(`Успешно добавлено ${addedCount} записей.`);
   } else {
-    alert('На эти дни уже есть записи в это время, ничего не добавлено.');
+    alert('На эти дни уже есть записи в это время.');
   }
 }
 
@@ -685,4 +681,8 @@ function renderStats(){
   statsNav.className = 'week-nav';
   statsNav.style.padding = '14px 0';
   const end = addDays(weekStart, 6);
-  const t1 = weekStart.getDate()+' '+MONTHS[week
+  const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
+  const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
+  
+  statsNav.innerHTML = `
+    <button id="stats
