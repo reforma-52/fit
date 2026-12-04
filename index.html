@@ -8,148 +8,63 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background:#e8eaef;
-    color:#1a1a2e; min-height:100vh;
-    padding-bottom:20px;
-  }
-  
-  .app-container {
-    max-width: 600px; 
-    margin: 0 auto; background: #f4f5f7;
-    min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1);
-    position: relative; overflow-x: hidden;
-  }
-
-  header {
-    background:linear-gradient(135deg,#1a1a2e,#16213e);
-    color:#fff; padding:20px 18px 16px; position:sticky; top:0; z-index:50;
-    box-shadow:0 2px 12px rgba(0,0,0,.15);
-  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#e8eaef; color:#1a1a2e; min-height:100vh; padding-bottom:20px; }
+  .app-container { max-width: 600px; margin: 0 auto; background: #f4f5f7; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.1); position: relative; overflow-x: hidden; }
+  header { background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff; padding:20px 18px 16px; position:sticky; top:0; z-index:50; box-shadow:0 2px 12px rgba(0,0,0,.15); display:flex; justify-content:space-between; align-items:center; }
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
-
+  .btn-header { background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .tabs { display:flex; background:#fff; border-bottom:1px solid #eef0f4; }
-  .tab {
-    flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600;
-    color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent;
-  }
+  .tab { flex:1; text-align:center; padding:14px 0; font-size:14px; font-weight:600; color:#8a90a2; cursor:pointer; border-bottom:2px solid transparent; }
   .tab.active { color:#1a1a2e; border-bottom-color:#e94560; }
-  .view { display:none; }
-  .view.active { display:block; }
-
-  .week-nav {
-    display:flex; align-items:center; justify-content:space-between;
-    padding:14px 18px 8px; background:#fff;
-  }
-  .week-nav button {
-    background:#eef0f4; border:none; width:38px; height:38px; border-radius:12px;
-    font-size:18px; color:#1a1a2e; cursor:pointer; display:flex;
-    align-items:center; justify-content:center;
-  }
+  .view { display:none; } .view.active { display:block; }
+  .week-nav { display:flex; align-items:center; justify-content:space-between; padding:14px 18px 8px; background:#fff; }
+  .week-nav button { background:#eef0f4; border:none; width:38px; height:38px; border-radius:12px; font-size:18px; color:#1a1a2e; cursor:pointer; display:flex; align-items:center; justify-content:center; }
   .week-title { font-size:14px; font-weight:600; }
-
-  .week-days {
-    display:grid; grid-template-columns:repeat(7,1fr); gap:5px;
-    padding:8px 14px 14px; background:#fff;
-  }
-  .day-cell {
-    text-align:center; padding:7px 2px; border-radius:12px; cursor:pointer;
-    position:relative;
-  }
+  .week-days { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; padding:8px 14px 14px; background:#fff; }
+  .day-cell { text-align:center; padding:7px 2px; border-radius:12px; cursor:pointer; position:relative; }
   .day-cell .dow { font-size:10px; text-transform:uppercase; color:#8a90a2; font-weight:600; }
-  .day-cell .num {
-    font-size:16px; font-weight:700; margin-top:3px; color:#1a1a2e;
-    width:30px; height:30px; line-height:30px; margin:3px auto 0; border-radius:50%;
-  }
+  .day-cell .num { font-size:16px; font-weight:700; margin-top:3px; color:#1a1a2e; width:30px; height:30px; line-height:30px; margin:3px auto 0; border-radius:50%; }
   .day-cell.today .num { color:#e94560; }
   .day-cell.active { background:#1a1a2e; }
   .day-cell.active .dow { color:rgba(255,255,255,.6); }
   .day-cell.active .num { background:#e94560; color:#fff; }
   .day-cell .dot { width:5px; height:5px; border-radius:50%; background:#e94560; margin:3px auto 0; }
   .day-cell.active .dot { background:#fff; }
-
   .section { padding:18px 18px 0; }
   .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .section-head h2 { font-size:15px; font-weight:700; }
-
   .time-grid { display:flex; flex-direction:column; gap:10px; }
-
-  .slot {
-    background:#fff; border-radius:16px; padding:14px 15px; 
-    display:flex; flex-wrap:wrap; align-items:center; gap:13px;
-    box-shadow:0 2px 8px rgba(20,25,45,.06);
-  }
-  
-  .slot .time-input {
-    font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none;
-    background:transparent; font-family:inherit; outline:none; cursor:pointer;
-    -webkit-appearance: none; appearance: none;
-  }
+  .slot { background:#fff; border-radius:16px; padding:14px 15px; display:flex; flex-wrap:wrap; align-items:center; gap:13px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
+  .slot .time-input { font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none; background:transparent; font-family:inherit; outline:none; cursor:pointer; -webkit-appearance: none; appearance: none; }
   .slot .time-input::-webkit-calendar-picker-indicator { display: none; }
-  
   .slot .info { flex:1; min-width:0; }
-  .slot .info input.name-input {
-    width:100%; border:none; background:transparent; font-size:14px; font-weight:600;
-    font-family:inherit; color:#1a1a2e; outline:none; padding:5px 0;
-  }
+  .slot .info input.name-input { width:100%; border:none; background:transparent; font-size:14px; font-weight:600; font-family:inherit; color:#1a1a2e; outline:none; padding:5px 0; }
   .slot .info input.name-input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
-
-  .status {
-    font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px;
-    text-transform:uppercase; letter-spacing:.4px; margin-left:8px; flex-shrink:0;
-  }
+  .status { font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:.4px; margin-left:8px; flex-shrink:0; }
   .status.confirmed { background:#e6f7ee; color:#12a15a; }
   .status.pending { background:#fff4e0; color:#d18b00; }
-
-  .slot .del {
-    background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
-    padding:4px 2px 4px 6px; line-height:1;
-  }
+  .slot .del { background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer; padding:4px 2px 4px 6px; line-height:1; }
   .slot .del:active { color:#e94560; }
-
-  .price-wrap {
-    display:flex; align-items:center; gap:4px; background:#f4f6fa;
-    padding:4px 10px; border-radius:8px; margin-top:8px; width:100%;
-  }
+  .price-wrap { display:flex; align-items:center; gap:4px; background:#f4f6fa; padding:4px 10px; border-radius:8px; margin-top:8px; width:100%; }
   .price-wrap span { font-size:12px; color:#8a90a2; font-weight:600; }
-  .price-wrap input {
-    border:none; background:transparent; font-size:14px; font-weight:700;
-    color:#1a1a2e; outline:none; width:80px; font-family:inherit;
-  }
+  .price-wrap input { border:none; background:transparent; font-size:14px; font-weight:700; color:#1a1a2e; outline:none; width:80px; font-family:inherit; }
   .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
-
   .week-view, .stats-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
   .week-day-title .date { color:#8a90a2; font-weight:500; font-size:13px; }
-  .week-slot {
-    background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px;
-    display:flex; align-items:center; gap:12px; box-shadow:0 1px 4px rgba(20,25,45,.04);
-  }
+  .week-slot { background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px; box-shadow:0 1px 4px rgba(20,25,45,.04); }
   .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .stat-card {
-    background:#fff; border-radius:16px; padding:16px; 
-    box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
-    display: flex; flex-direction: column; justify-content: center;
-  }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-card { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center; display: flex; flex-direction: column; justify-content: center; }
   .stat-card .label { font-size:11px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
   .stat-card .value { font-size:22px; font-weight:800; color:#1a1a2e; margin-top:4px; }
   .stat-card .value.green { color:#12a15a; }
   .stat-card .value.blue { color:#007aff; }
-  
   .week-stats-list { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   .week-stats-list h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
   .stat-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f4f5f7; font-size:14px; }
@@ -157,66 +72,30 @@
   .stat-row .day-name { color:#1a1a2e; font-weight:600; }
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
-
-  .sync-status {
-    position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff;
-    padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600;
-    opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100;
-  }
+  .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
-
-  .btn-pdf {
-    background: #e94560; color: #fff; border: none; border-radius: 12px;
-    padding: 14px; font-size: 15px; font-weight: 700; width: 100%;
-    margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-    box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3);
-  }
+  .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
   .btn-pdf:active { transform: scale(0.98); }
-
-  /* ====== СТИЛИ ДЛЯ PDF ====== */
-  #pdf-template {
-    display: none;
-    padding: 10mm;
-    font-family: Arial, sans-serif;
-    color: #000;
-    background: #fff;
-  }
+  #pdf-template { display: none; padding: 10mm; font-family: Arial, sans-serif; color: #000; background: #fff; }
   .pdf-header { text-align: center; margin-bottom: 15px; }
   .pdf-header h2 { font-size: 18px; margin-bottom: 2px; }
   .pdf-header p { font-size: 12px; color: #666; }
-  
-  /* Одноколоночный список дней */
-  .pdf-day-block { 
-    margin-bottom: 8px; 
-    page-break-inside: avoid; 
-  }
-  .pdf-day-title { 
-    font-size: 13px; 
-    font-weight: bold; 
-    border-bottom: 1px solid #ccc;
-    padding-bottom: 2px;
-    margin-bottom: 4px;
-  }
-  .pdf-slot { 
-    font-size: 12px; 
-    margin-bottom: 2px; 
-    line-height: 1.3;
-    padding-left: 10px;
-  }
-  .pdf-empty {
-    font-size: 11px;
-    color: #888;
-    font-style: italic;
-    padding-left: 10px;
-  }
+  .pdf-day-block { margin-bottom: 8px; page-break-inside: avoid; }
+  .pdf-day-title { font-size: 13px; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin-bottom: 4px; }
+  .pdf-slot { font-size: 12px; margin-bottom: 2px; line-height: 1.3; padding-left: 10px; }
+  .pdf-empty { font-size: 11px; color: #888; font-style: italic; padding-left: 10px; }
 </style>
 </head>
 <body>
 
 <div class="app-container">
   <header>
-    <h1>FitTrainer</h1>
-    <p>Запись клиентов на занятия</p>
+    <div>
+      <h1>FitTrainer</h1>
+      <p>Запись клиентов на занятия</p>
+    </div>
+    <!-- Кнопка вызова шаблона -->
+    <button class="btn-header" onclick="addTemplate()">📅 Шаблон</button>
   </header>
 
   <div class="tabs">
@@ -248,16 +127,13 @@
 </div>
 
 <div id="pdf-template"></div>
-
 <div class="sync-status" id="syncStatus">Сохранение...</div>
 
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarmsRSR7rpApKepdcE-W7FSfkG8vfDrwxHaxJHY9vFJWZ4PQg/exec';
-
 let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
 let data = []; 
-
 const $ = id => document.getElementById(id);
 let syncTimeout;
 
@@ -270,7 +146,6 @@ function fmt(d){
   return `${y}-${m}-${dd}`;
 }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-
 function timeToMinutes(timeStr) {
   if (!timeStr) return 0;
   const [h, m] = timeStr.split(':').map(Number);
@@ -292,11 +167,9 @@ async function loadFromSheet() {
 
 function saveData() {
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  
   const status = $('syncStatus');
   status.classList.add('show');
   status.textContent = 'Сохранение...';
-
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     try {
@@ -315,23 +188,60 @@ function saveData() {
   }, 500);
 }
 
+// ====== ЛОГИКА ШАБЛОНА БЕЗ МОДАЛЬНЫХ ОКОН ======
+function addTemplate() {
+  const name = prompt("Введите название группы или имя клиента:");
+  if (!name) return;
+
+  const daysList = "1 - Пн\n2 - Вт\n3 - Ср\n4 - Чт\n5 - Пт\n6 - Сб\n0 - Вс";
+  const dayStr = prompt("Выберите день недели (цифру):\n\n" + daysList);
+  if (dayStr === null) return;
+  
+  const targetDay = parseInt(dayStr);
+  if (isNaN(targetDay) || targetDay < 0 || targetDay > 6) {
+    alert("Неверный день недели. Введите цифру от 0 до 6.");
+    return;
+  }
+
+  const time = prompt("Введите время (например, 16:00):", "16:00");
+  if (!time) return;
+
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  let addedCount = 0;
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    if (d.getDay() === targetDay) { 
+      const dateStr = fmt(d);
+      const exists = data.some(s => s.date === dateStr && s.time === time);
+      if (!exists) {
+        data.push({
+          id: 's' + Date.now() + Math.random().toString(36).slice(2,5),
+          date: dateStr, time: time, name: name, price: ''
+        });
+        addedCount++;
+      }
+    }
+  }
+
+  if (addedCount > 0) {
+    saveData();
+    renderGrid();
+    alert(`Успешно добавлено ${addedCount} записей на текущий месяц.`);
+  } else {
+    alert('На эти дни уже есть записи в это время.');
+  }
+}
+
 window.switchTab = function(tab){
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  
-  if (tab === 'day') {
-    document.querySelectorAll('.tab')[0].classList.add('active');
-    $('view-day').classList.add('active');
-    renderWeek(); renderGrid();
-  } else if (tab === 'week') {
-    document.querySelectorAll('.tab')[1].classList.add('active');
-    $('view-week').classList.add('active');
-    renderWeekView();
-  } else {
-    document.querySelectorAll('.tab')[2].classList.add('active');
-    $('view-stats').classList.add('active');
-    renderStats();
-  }
+  if (tab === 'day') { document.querySelectorAll('.tab')[0].classList.add('active'); $('view-day').classList.add('active'); renderWeek(); renderGrid(); } 
+  else if (tab === 'week') { document.querySelectorAll('.tab')[1].classList.add('active'); $('view-week').classList.add('active'); renderWeekView(); } 
+  else { document.querySelectorAll('.tab')[2].classList.add('active'); $('view-stats').classList.add('active'); renderStats(); }
 };
 
 function renderWeek(){
@@ -345,16 +255,12 @@ function renderWeek(){
     const hasSlots = data.some(s=>s.date===ds && s.name);
     const el = document.createElement('div');
     el.className = 'day-cell' + (ds===todayStr ? ' today' : '') + (ds===selectedDate ? ' active' : '');
-    el.innerHTML = `<div class="dow">${DOW[i]}</div>
-                    <div class="num">${d.getDate()}</div>
-                    <div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
+    el.innerHTML = `<div class="dow">${DOW[i]}</div><div class="num">${d.getDate()}</div><div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
     el.onclick = ()=>{ selectedDate = ds; renderWeek(); renderGrid(); };
     daysEl.appendChild(el);
   }
-
   const end = addDays(weekStart, 6);
   $('weekTitle').textContent = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()]+' — '+end.getDate()+' '+MONTHS[end.getMonth()];
-
   $('prevWeek').onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
   $('nextWeek').onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
 }
@@ -363,30 +269,23 @@ function renderGrid(){
   const d = new Date(selectedDate+'T00:00:00');
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   $('dayLabel').textContent = 'Занятия · ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
-
   const grid = $('timeGrid'); grid.innerHTML = '';
   const HOURS = []; for(let i=10; i<=19; i++) HOURS.push(String(i).padStart(2,'0') + ':00');
 
   const dayAppointments = data.filter(s => s.date === selectedDate);
   dayAppointments.sort((a,b) => a.time.localeCompare(b.time));
-
   const displayList = [];
-  
   dayAppointments.forEach(appt => { displayList.push(appt); });
 
   HOURS.forEach(h => {
     const slotStart = timeToMinutes(h);
     const slotEnd = slotStart + 60;
-    
     const isOverlapping = dayAppointments.some(appt => {
       const apptStart = timeToMinutes(appt.time);
       const apptEnd = apptStart + 60;
       return apptStart < slotEnd && apptEnd > slotStart;
     });
-
-    if (!isOverlapping) {
-      displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
-    }
+    if (!isOverlapping) displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
   });
 
   displayList.sort((a, b) => a.time.localeCompare(b.time));
@@ -398,33 +297,24 @@ function renderGrid(){
     
     const timeInput = document.createElement('input');
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
-    
     timeInput.onchange = () => {
       const newTime = timeInput.value; if (!newTime) return;
       if (isExisting) item.time = newTime;
-      else {
-        item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' };
-        data.push(item);
-      }
+      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' }; data.push(item); }
       saveData(); renderGrid();
     };
     slotEl.appendChild(timeInput);
 
     const infoEl = document.createElement('div');
     infoEl.className = 'info';
-    
     const nameInput = document.createElement('input');
     nameInput.type = 'text'; nameInput.className = 'name-input';
     nameInput.value = item.name || ''; nameInput.placeholder = 'Свободно';
-    
     nameInput.onblur = () => {
       const newName = nameInput.value.trim();
       if (newName) {
         if (isExisting) item.name = newName;
-        else {
-          item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
-          data.push(item);
-        }
+        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' }; data.push(item); }
         saveData(); renderGrid(); renderWeek(); 
       } else {
         if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
@@ -436,19 +326,13 @@ function renderGrid(){
 
     if (item.name) {
       const statusEl = document.createElement('span');
-      if (item.price && Number(item.price) > 0) {
-        statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
-      } else {
-        statusEl.className = 'status pending'; statusEl.textContent = 'Ожидает';
-      }
+      if (item.price && Number(item.price) > 0) { statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.'; }
+      else { statusEl.className = 'status pending'; statusEl.textContent = 'Ожидает'; }
       slotEl.appendChild(statusEl);
 
       const delBtn = document.createElement('button');
       delBtn.className = 'del'; delBtn.innerHTML = '×';
-      delBtn.onclick = () => {
-        data = data.filter(s => s.id !== item.id);
-        saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
-      };
+      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
       slotEl.appendChild(delBtn);
     } else {
       slotEl.appendChild(document.createElement('div')).style.width = '26px';
@@ -461,15 +345,11 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      priceInput.onblur = () => {
-        item.price = priceInput.value ? Number(priceInput.value) : '';
-        saveData(); renderGrid(); renderStats();
-      };
+      priceInput.onblur = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       slotEl.appendChild(priceWrap);
     }
-
     grid.appendChild(slotEl);
   });
 }
@@ -479,18 +359,9 @@ function renderWeekView(){
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 
-  const nav = document.createElement('div');
-  nav.className = 'week-nav';
-  nav.style.padding = '0 0 14px 0';
+  const nav = document.createElement('div'); nav.className = 'week-nav'; nav.style.padding = '0 0 14px 0';
   const end = addDays(weekStart, 6);
-  const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
-  const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
-  
-  nav.innerHTML = `
-    <button id="weekViewPrev">‹</button>
-    <span class="week-title">${t1} — ${t2}</span>
-    <button id="weekViewNext">›</button>
-  `;
+  nav.innerHTML = `<button id="weekViewPrev">‹</button><span class="week-title">${weekStart.getDate()+' '+MONTHS[weekStart.getMonth()]} — ${end.getDate()+' '+MONTHS[end.getMonth()]}</span><button id="weekViewNext">›</button>`;
   container.appendChild(nav);
 
   $('weekViewPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderWeekView(); };
@@ -499,32 +370,18 @@ function renderWeekView(){
   for (let i=0; i<7; i++){
     const d = addDays(weekStart, i); const ds = fmt(d);
     const dayAppointments = data.filter(s => s.date === ds && s.name).sort((a,b) => a.time.localeCompare(b.time));
-
     const block = document.createElement('div'); block.className = 'week-day-block';
     const dayTitle = document.createElement('div'); dayTitle.className = 'week-day-title';
     dayTitle.innerHTML = `${DOW_FULL[i]} <span class="date">${d.getDate()} ${MONTHS[d.getMonth()]}</span>`;
     block.appendChild(dayTitle);
 
     if (dayAppointments.length === 0) {
-      const empty = document.createElement('div'); empty.className = 'empty-day'; empty.textContent = 'Нет записей';
-      block.appendChild(empty);
+      const empty = document.createElement('div'); empty.className = 'empty-day'; empty.textContent = 'Нет записей'; block.appendChild(empty);
     } else {
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div'); slot.className = 'week-slot';
-        
-        let statusHtml = '';
-        if (appt.price && Number(appt.price) > 0) {
-            statusHtml = '<span class="status confirmed">Подтв.</span>';
-        } else {
-            statusHtml = '<span class="status pending">Ожидает</span>';
-        }
-
-        slot.innerHTML = `
-          <div class="time">${appt.time}</div>
-          <div class="name">${appt.name}</div>
-          ${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}
-          ${statusHtml}
-        `;
+        let statusHtml = (appt.price && Number(appt.price) > 0) ? '<span class="status confirmed">Подтв.</span>' : '<span class="status pending">Ожидает</span>';
+        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}${statusHtml}`;
         block.appendChild(slot);
       });
     }
@@ -540,47 +397,24 @@ function renderStats(){
   
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
-  
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name).length;
 
-  const statsGrid = document.createElement('div');
-  statsGrid.className = 'stats-grid';
-  
+  const statsGrid = document.createElement('div'); statsGrid.className = 'stats-grid';
   statsGrid.innerHTML = `
-    <div class="stat-card">
-      <div class="label">Сегодня</div>
-      <div class="value green">${todaySum} ₽</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div>
-      <div class="value">${monthSum} ₽</div>
-    </div>
-    <div class="stat-card" style="grid-column: span 2;">
-      <div class="label">Отработано часов за месяц</div>
-      <div class="value blue">${monthHours} ч.</div>
-    </div>
+    <div class="stat-card"><div class="label">Сегодня</div><div class="value green">${todaySum} ₽</div></div>
+    <div class="stat-card"><div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div><div class="value">${monthSum} ₽</div></div>
+    <div class="stat-card" style="grid-column: span 2;"><div class="label">Отработано часов за месяц</div><div class="value blue">${monthHours} ч.</div></div>
   `;
   container.appendChild(statsGrid);
 
   const btnPdf = document.createElement('button');
-  btnPdf.className = 'btn-pdf';
-  btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)';
-  btnPdf.onclick = generatePDF;
+  btnPdf.className = 'btn-pdf'; btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)'; btnPdf.onclick = generatePDF;
   container.appendChild(btnPdf);
 
-  const statsNav = document.createElement('div');
-  statsNav.className = 'week-nav';
-  statsNav.style.padding = '14px 0';
+  const statsNav = document.createElement('div'); statsNav.className = 'week-nav'; statsNav.style.padding = '14px 0';
   const end = addDays(weekStart, 6);
-  const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
-  const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
-  
-  statsNav.innerHTML = `
-    <button id="statsPrev">‹</button>
-    <span class="week-title">${t1} — ${t2}</span>
-    <button id="statsNext">›</button>
-  `;
+  statsNav.innerHTML = `<button id="statsPrev">‹</button><span class="week-title">${weekStart.getDate()+' '+MONTHS[weekStart.getMonth()]} — ${end.getDate()+' '+MONTHS[end.getMonth()]}</span><button id="statsNext">›</button>`;
   container.appendChild(statsNav);
 
   const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
@@ -591,92 +425,57 @@ function renderStats(){
     const d = addDays(weekStart, i); const ds = fmt(d);
     const daySum = data.filter(s => s.date === ds && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
     weekTotal += daySum;
-    
     const row = document.createElement('div'); row.className = 'stat-row';
-    row.innerHTML = `
-      <span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span>
-      <span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>
-    `;
+    row.innerHTML = `<span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span><span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>`;
     weekList.appendChild(row);
   }
   
   const totalRow = document.createElement('div');
-  totalRow.className = 'stat-row';
-  totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
+  totalRow.className = 'stat-row'; totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
   totalRow.innerHTML = `<span>Итого за неделю</span><span style="color:#12a15a;">${weekTotal} ₽</span>`;
   weekList.appendChild(totalRow);
-  
   container.appendChild(weekList);
 
   $('statsPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
   $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
-// ===== ГЕНЕРАЦИЯ PDF В ВИДЕ КАЛЕНДАРЯ =====
 function generatePDF() {
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
+  const year = today.getFullYear(); const month = today.getMonth();
   const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
   const pdfContainer = $('pdf-template');
   pdfContainer.innerHTML = '';
 
-  // Заголовок
-  const header = document.createElement('div');
-  header.className = 'pdf-header';
+  const header = document.createElement('div'); header.className = 'pdf-header';
   header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
   pdfContainer.appendChild(header);
 
-  // Проходим по всем дням месяца по порядку
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
-    
-    const dayBlock = document.createElement('div');
-    dayBlock.className = 'pdf-day-block';
-    
-    // Заголовок дня
-    const dayTitle = document.createElement('div');
-    dayTitle.className = 'pdf-day-title';
+    const dayBlock = document.createElement('div'); dayBlock.className = 'pdf-day-block';
+    const dayTitle = document.createElement('div'); dayTitle.className = 'pdf-day-title';
     const dateObj = new Date(dateStr + 'T00:00:00');
     const dayOfWeek = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][dateObj.getDay()];
     dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
     dayBlock.appendChild(dayTitle);
 
     if (dayAppointments.length === 0) {
-      // Если пусто, пишем "Нет записей"
-      const empty = document.createElement('div');
-      empty.className = 'pdf-empty';
-      empty.textContent = 'Нет записей';
-      dayBlock.appendChild(empty);
+      const empty = document.createElement('div'); empty.className = 'pdf-empty'; empty.textContent = 'Нет записей'; dayBlock.appendChild(empty);
     } else {
-      // Если есть записи, выводим их списком
       dayAppointments.forEach(appt => {
-        const slot = document.createElement('div');
-        slot.className = 'pdf-slot';
-        slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`;
-        dayBlock.appendChild(slot);
+        const slot = document.createElement('div'); slot.className = 'pdf-slot';
+        slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`; dayBlock.appendChild(slot);
       });
     }
-    
     pdfContainer.appendChild(dayBlock);
   }
 
-  const opt = {
-    margin:       5,
-    filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { scale: 2 },
-    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  };
-
+  const opt = { margin: 5, filename: `Raspisanie_${monthNames[month]}_${year}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
   pdfContainer.style.display = 'block';
-  html2pdf().set(opt).from(pdfContainer).save().then(() => {
-    pdfContainer.style.display = 'none';
-  });
+  html2pdf().set(opt).from(pdfContainer).save().then(() => { pdfContainer.style.display = 'none'; });
 }
 
 loadFromSheet();
