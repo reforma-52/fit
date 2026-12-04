@@ -685,4 +685,103 @@ function renderStats(){
   const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
   
   statsNav.innerHTML = `
-    <button id="stats
+    <button id="statsPrev">‹</button>
+    <span class="week-title">${t1} — ${t2}</span>
+    <button id="statsNext">›</button>
+  `;
+  container.appendChild(statsNav);
+
+  const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
+  weekList.innerHTML = '<h3>Доход за неделю</h3>';
+  
+  let weekTotal = 0;
+  for (let i=0; i<7; i++){
+    const d = addDays(weekStart, i); const ds = fmt(d);
+    const daySum = data.filter(s => s.date === ds && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+    weekTotal += daySum;
+    
+    const row = document.createElement('div'); row.className = 'stat-row';
+    row.innerHTML = `
+      <span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span>
+      <span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>
+    `;
+    weekList.appendChild(row);
+  }
+  
+  const totalRow = document.createElement('div');
+  totalRow.className = 'stat-row';
+  totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
+  totalRow.innerHTML = `<span>Итого за неделю</span><span style="color:#12a15a;">${weekTotal} ₽</span>`;
+  weekList.appendChild(totalRow);
+  
+  container.appendChild(weekList);
+
+  $('statsPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
+  $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
+}
+
+function generatePDF() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  const pdfContainer = $('pdf-template');
+  pdfContainer.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'pdf-header';
+  header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
+  pdfContainer.appendChild(header);
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
+    
+    const dayBlock = document.createElement('div');
+    dayBlock.className = 'pdf-day-block';
+    
+    const dayTitle = document.createElement('div');
+    dayTitle.className = 'pdf-day-title';
+    const dateObj = new Date(dateStr + 'T00:00:00');
+    const dayOfWeek = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][dateObj.getDay()];
+    dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
+    dayBlock.appendChild(dayTitle);
+
+    if (dayAppointments.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'pdf-empty';
+      empty.textContent = 'Нет записей';
+      dayBlock.appendChild(empty);
+    } else {
+      dayAppointments.forEach(appt => {
+        const slot = document.createElement('div');
+        slot.className = 'pdf-slot';
+        slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`;
+        dayBlock.appendChild(slot);
+      });
+    }
+    
+    pdfContainer.appendChild(dayBlock);
+  }
+
+  const opt = {
+    margin:       5,
+    filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2 },
+    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  pdfContainer.style.display = 'block';
+  html2pdf().set(opt).from(pdfContainer).save().then(() => {
+    pdfContainer.style.display = 'none';
+  });
+}
+
+loadFromSheet();
+</script>
+</body>
+</html>
