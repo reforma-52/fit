@@ -47,14 +47,11 @@
   .status.pending { background:#fff4e0; color:#d18b00; }
   .slot .del { background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer; padding:4px 2px 4px 6px; line-height:1; }
   .slot .del:active { color:#e94560; }
-  
-  /* Дополнительные поля (Сумма и Люди) */
   .slot-details { display:flex; gap:8px; width:100%; margin-top:8px; }
   .input-wrap { display:flex; align-items:center; gap:4px; background:#f4f6fa; padding:6px 10px; border-radius:8px; flex:1; }
   .input-wrap span { font-size:11px; color:#8a90a2; font-weight:600; white-space:nowrap; }
   .input-wrap input { border:none; background:transparent; font-size:13px; font-weight:700; color:#1a1a2e; outline:none; width:100%; font-family:inherit; }
   .input-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:11px; }
-
   .week-view, .stats-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
@@ -64,18 +61,15 @@
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
   
-  /* Статистика */
   .stats-menu { display:flex; gap:10px; margin-bottom:15px; }
   .stats-btn { flex:1; padding:10px; text-align:center; border-radius:10px; font-weight:600; font-size:14px; background:#fff; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
   .stats-btn.active { background:#1a1a2e; color:#fff; }
-  
   .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
   .stat-card { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center; display: flex; flex-direction: column; justify-content: center; }
   .stat-card .label { font-size:11px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
   .stat-card .value { font-size:22px; font-weight:800; color:#1a1a2e; margin-top:4px; }
   .stat-card .value.green { color:#12a15a; }
   .stat-card .value.blue { color:#007aff; }
-  
   .week-stats-list { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   .week-stats-list h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
   .stat-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f4f5f7; font-size:14px; }
@@ -83,9 +77,11 @@
   .stat-row .day-name { color:#1a1a2e; font-weight:600; }
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
-
-  /* График */
-  .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); margin-top:15px; }
+  
+  /* Стили для графика и фильтра */
+  .filter-box { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); margin-bottom:15px; }
+  .filter-box select { width:100%; padding:12px; border:1px solid #dfe3ea; border-radius:10px; font-size:15px; font-family:inherit; color:#1a1a2e; background:#fafbfc; outline:none; }
+  .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   
   .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
@@ -148,7 +144,9 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarm
 let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
 let data = []; 
-let chartInstance = null; // Для хранения графика
+let chartInstance = null; 
+let statsTab = 'finance'; // 'finance' или 'attendance'
+let selectedGroup = ''; // Выбранная группа для графика
 const $ = id => document.getElementById(id);
 let syncTimeout;
 
@@ -203,7 +201,6 @@ function saveData() {
   }, 500);
 }
 
-// ====== ЛОГИКА ШАБЛОНА ======
 function addTemplate() {
   const name = prompt("Введите название группы или имя клиента:");
   if (!name) return;
@@ -341,7 +338,6 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
-      // Поле суммы
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -353,7 +349,6 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // Поле количества человек
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
@@ -408,12 +403,9 @@ function renderWeekView(){
 }
 
 // ===== СТАТИСТИКА С ПОДВКЛАДКАМИ =====
-let statsTab = 'finance'; // 'finance' или 'attendance'
-
 function renderStats(){
   const container = $('statsContent'); container.innerHTML = '';
   
-  // Верхнее меню подвкладок
   const menu = document.createElement('div');
   menu.className = 'stats-menu';
   menu.innerHTML = `
@@ -485,62 +477,102 @@ function renderFinanceStats(container) {
 }
 
 function renderAttendanceStats(container) {
-  // Собираем данные для графика (за текущий месяц)
+  // Собираем список уникальных групп (имен)
+  const groups = [...new Set(data.filter(s => s.name).map(s => s.name))].sort();
+  
+  // Блок с фильтром
+  const filterBox = document.createElement('div');
+  filterBox.className = 'filter-box';
+  filterBox.innerHTML = `
+    <label style="font-size:12px; color:#8a90a2; font-weight:600; margin-bottom:8px; display:block;">Выберите группу:</label>
+    <select id="groupSelect">
+      <option value="">Все группы</option>
+      ${groups.map(g => `<option value="${g}" ${selectedGroup === g ? 'selected' : ''}>${g}</option>`).join('')}
+    </select>
+  `;
+  container.appendChild(filterBox);
+
+  // Обработчик выбора группы
+  $('groupSelect').onchange = (e) => {
+    selectedGroup = e.target.value;
+    renderStats(); // Перерисовываем график
+  };
+
+  // Фильтруем данные по группе и текущему месяцу
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
-  const labels = [];
-  const values = [];
-  
-  // Группируем по дням
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    // Считаем сумму людей за этот день
-    const dayPeople = data
-      .filter(s => s.date === dateStr && s.people)
-      .reduce((acc, s) => acc + Number(s.people), 0);
-      
-    if (dayPeople > 0) { // Добавляем на график только дни, где кто-то был
-      labels.push(day);
-      values.push(dayPeople);
-    }
+  const currentMonthStr = `${year}-${String(month+1).padStart(2,'0')}`;
+
+  let filteredData = data.filter(s => s.date.startsWith(currentMonthStr) && s.people);
+  if (selectedGroup) {
+    filteredData = filteredData.filter(s => s.name === selectedGroup);
   }
 
+  // Группируем по датам
+  const dateGroups = {};
+  filteredData.forEach(s => {
+    if (!dateGroups[s.date]) dateGroups[s.date] = 0;
+    dateGroups[s.date] += Number(s.people);
+  });
+
+  // Сортируем даты
+  const sortedDates = Object.keys(dateGroups).sort();
+  
+  // Подготовка данных для графика
+  const labels = sortedDates.map(d => {
+    const parts = d.split('-');
+    return `${parts[2]}.${parts[1]}`; // Формат ДД.ММ
+  });
+  const values = sortedDates.map(d => dateGroups[d]);
+
+  // Контейнер для графика
   const chartContainer = document.createElement('div');
   chartContainer.className = 'chart-container';
   chartContainer.innerHTML = `
-    <h3 style="font-size:14px; margin-bottom:15px; text-align:center;">Посещаемость за текущий месяц (чел.)</h3>
+    <h3 style="font-size:14px; margin-bottom:15px; text-align:center; color:#1a1a2e;">
+      ${selectedGroup ? `Посещаемость: ${selectedGroup}` : 'Общая посещаемость'} (${MONTHS_RU[month]})
+    </h3>
     <canvas id="attendanceChart"></canvas>
+    <div id="chartDetails" style="margin-top:15px; font-size:13px; color:#666; text-align:center;">
+      ${sortedDates.length === 0 ? 'Нет данных о посещаемости за этот месяц.' : ''}
+    </div>
   `;
   container.appendChild(chartContainer);
 
+  // Вывод детальной информации под графиком
+  if (sortedDates.length > 0) {
+    const detailsEl = $('chartDetails');
+    detailsEl.innerHTML = sortedDates.map(d => {
+      const parts = d.split('-');
+      return `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+        <span>${parts[2]}.${parts[1]}.${parts[0]}</span>
+        <strong>${dateGroups[d]} чел.</strong>
+      </div>`;
+    }).join('');
+  }
+
   // Рисуем график
-  if (chartInstance) chartInstance.destroy(); // Уничтожаем старый
+  if (chartInstance) chartInstance.destroy(); 
   
   const ctx = $('attendanceChart').getContext('2d');
   chartInstance = new Chart(ctx, {
-    type: 'bar', // Столбчатая диаграмма
+    type: 'bar',
     data: {
       labels: labels,
       datasets: [{
         label: 'Количество человек',
         data: values,
         backgroundColor: '#e94560',
-        borderRadius: 5,
+        borderRadius: 6,
+        barPercentage: 0.6
       }]
     },
     options: {
       responsive: true,
-      plugins: {
-        legend: { display: false }
-      },
+      plugins: { legend: { display: false } },
       scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { stepSize: 1 }
-        }
+        y: { beginAtZero: true, ticks: { stepSize: 1 } }
       }
     }
   });
@@ -583,6 +615,8 @@ function generatePDF() {
   pdfContainer.style.display = 'block';
   html2pdf().set(opt).from(pdfContainer).save().then(() => { pdfContainer.style.display = 'none'; });
 }
+
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
 loadFromSheet();
 </script>
