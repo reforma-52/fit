@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#1a1a2e">
 <title>FitTrainer — Запись клиентов</title>
+<!-- Подключаем библиотеку для создания PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   
@@ -82,8 +84,6 @@
     box-shadow:0 2px 8px rgba(20,25,45,.06);
   }
   
-  /* Убрали стили для busy-other, так как эти блоки больше не рендерятся */
-
   .slot .time-input {
     font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none;
     background:transparent; font-family:inherit; outline:none; cursor:pointer;
@@ -164,6 +164,31 @@
     opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100;
   }
   .sync-status.show { opacity:1; }
+
+  /* Кнопка PDF */
+  .btn-pdf {
+    background: #e94560; color: #fff; border: none; border-radius: 12px;
+    padding: 14px; font-size: 15px; font-weight: 700; width: 100%;
+    margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3);
+  }
+  .btn-pdf:active { transform: scale(0.98); }
+
+  /* Стили для PDF документа (скрыты на экране) */
+  #pdf-template {
+    display: none;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    color: #000;
+    background: #fff;
+  }
+  .pdf-header { text-align: center; margin-bottom: 20px; }
+  .pdf-header h2 { font-size: 20px; margin-bottom: 5px; }
+  .pdf-header p { font-size: 14px; color: #666; }
+  .pdf-day { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+  .pdf-day-title { font-size: 16px; font-weight: bold; margin-bottom: 6px; background: #f4f5f7; padding: 5px; }
+  .pdf-slot { font-size: 14px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .pdf-empty { font-size: 14px; color: #888; font-style: italic; }
 </style>
 </head>
 <body>
@@ -201,6 +226,9 @@
     <div class="stats-view" id="statsContent"></div>
   </div>
 </div>
+
+<!-- Скрытый блок для генерации PDF -->
+<div id="pdf-template"></div>
 
 <div class="sync-status" id="syncStatus">Сохранение...</div>
 
@@ -325,30 +353,23 @@ function renderGrid(){
 
   const displayList = [];
   
-  // 1. Добавляем существующие записи
-  dayAppointments.forEach(appt => {
-    displayList.push(appt);
-  });
+  dayAppointments.forEach(appt => { displayList.push(appt); });
 
-  // 2. Добавляем пустые слоты (10:00, 11:00 и т.д.), только если время не занято существующей записью
   HOURS.forEach(h => {
     const slotStart = timeToMinutes(h);
     const slotEnd = slotStart + 60;
     
-    // Проверяем, пересекается ли этот часовой слот с какой-либо записью
     const isOverlapping = dayAppointments.some(appt => {
       const apptStart = timeToMinutes(appt.time);
       const apptEnd = apptStart + 60;
       return apptStart < slotEnd && apptEnd > slotStart;
     });
 
-    // Если слот свободен, добавляем его в список для отображения
     if (!isOverlapping) {
       displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
     }
   });
 
-  // 3. Сортируем всё вместе по времени
   displayList.sort((a, b) => a.time.localeCompare(b.time));
 
   displayList.forEach(item => {
@@ -511,6 +532,13 @@ function renderStats(){
   `;
   container.appendChild(statsGrid);
 
+  // Кнопка скачивания PDF
+  const btnPdf = document.createElement('button');
+  btnPdf.className = 'btn-pdf';
+  btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)';
+  btnPdf.onclick = generatePDF;
+  container.appendChild(btnPdf);
+
   const statsNav = document.createElement('div');
   statsNav.className = 'week-nav';
   statsNav.style.padding = '14px 0';
@@ -552,6 +580,71 @@ function renderStats(){
 
   $('statsPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
   $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
+}
+
+// ===== ГЕНЕРАЦИЯ PDF =====
+function generatePDF() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  const pdfContainer = $('pdf-template');
+  pdfContainer.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'pdf-header';
+  header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
+  pdfContainer.appendChild(header);
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
+    
+    const dayBlock = document.createElement('div');
+    dayBlock.className = 'pdf-day';
+    
+    const dayTitle = document.createElement('div');
+    dayTitle.className = 'pdf-day-title';
+    const dateObj = new Date(dateStr + 'T00:00:00');
+    const dayOfWeek = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][dateObj.getDay()];
+    dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
+    dayBlock.appendChild(dayTitle);
+
+    if (dayAppointments.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'pdf-empty';
+      empty.textContent = 'Нет записей';
+      dayBlock.appendChild(empty);
+    } else {
+      dayAppointments.forEach(appt => {
+        const slot = document.createElement('div');
+        slot.className = 'pdf-slot';
+        // Сумма убрана, остался только time и name
+        slot.innerHTML = `
+          <span><strong>${appt.time}</strong> — ${appt.name}</span>
+        `;
+        dayBlock.appendChild(slot);
+      });
+    }
+    
+    pdfContainer.appendChild(dayBlock);
+  }
+
+  const opt = {
+    margin:       10,
+    filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2 },
+    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  pdfContainer.style.display = 'block';
+  html2pdf().set(opt).from(pdfContainer).save().then(() => {
+    pdfContainer.style.display = 'none';
+  });
 }
 
 loadFromSheet();
