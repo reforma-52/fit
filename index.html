@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#1a1a2e">
 <title>FitTrainer — Запись клиентов</title>
-<!-- Подключаем библиотеку для создания PDF -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -98,11 +97,13 @@
   }
   .slot .info input.name-input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
 
+  /* Стили для статусов */
   .status {
     font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px;
     text-transform:uppercase; letter-spacing:.4px; margin-left:8px; flex-shrink:0;
   }
-  .status.confirmed { background:#e6f7ee; color:#12a15a; }
+  .status.confirmed { background:#e6f7ee; color:#12a15a; } /* Зеленый */
+  .status.pending { background:#fff4e0; color:#d18b00; }   /* Желтый */
 
   .slot .del {
     background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
@@ -165,7 +166,6 @@
   }
   .sync-status.show { opacity:1; }
 
-  /* Кнопка PDF */
   .btn-pdf {
     background: #e94560; color: #fff; border: none; border-radius: 12px;
     padding: 14px; font-size: 15px; font-weight: 700; width: 100%;
@@ -174,7 +174,6 @@
   }
   .btn-pdf:active { transform: scale(0.98); }
 
-  /* Стили для PDF документа (скрыты на экране) */
   #pdf-template {
     display: none;
     padding: 20px;
@@ -227,7 +226,6 @@
   </div>
 </div>
 
-<!-- Скрытый блок для генерации PDF -->
 <div id="pdf-template"></div>
 
 <div class="sync-status" id="syncStatus">Сохранение...</div>
@@ -415,9 +413,19 @@ function renderGrid(){
     infoEl.appendChild(nameInput);
     slotEl.appendChild(infoEl);
 
+    // ЛОГИКА СТАТУСОВ (Желтый / Зеленый)
     if (item.name) {
       const statusEl = document.createElement('span');
-      statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
+      
+      // Если сумма введена и больше нуля — зеленый, иначе — желтый
+      if (item.price && Number(item.price) > 0) {
+        statusEl.className = 'status confirmed'; 
+        statusEl.textContent = 'Подтв.';
+      } else {
+        statusEl.className = 'status pending'; 
+        statusEl.textContent = 'Ожидает';
+      }
+      
       slotEl.appendChild(statusEl);
 
       const delBtn = document.createElement('button');
@@ -438,10 +446,13 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
+      
+      // При вводе суммы мы перерисовываем сетку, чтобы обновить цвет статуса
       priceInput.onblur = () => {
         item.price = priceInput.value ? Number(priceInput.value) : '';
-        saveData(); renderStats();
+        saveData(); renderGrid(); renderStats();
       };
+      
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       slotEl.appendChild(priceWrap);
@@ -488,11 +499,19 @@ function renderWeekView(){
     } else {
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div'); slot.className = 'week-slot';
+        
+        let statusHtml = '';
+        if (appt.price && Number(appt.price) > 0) {
+            statusHtml = '<span class="status confirmed">Подтв.</span>';
+        } else {
+            statusHtml = '<span class="status pending">Ожидает</span>';
+        }
+
         slot.innerHTML = `
           <div class="time">${appt.time}</div>
           <div class="name">${appt.name}</div>
           ${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}
-          <span class="status confirmed">Подтв.</span>
+          ${statusHtml}
         `;
         block.appendChild(slot);
       });
@@ -532,7 +551,6 @@ function renderStats(){
   `;
   container.appendChild(statsGrid);
 
-  // Кнопка скачивания PDF
   const btnPdf = document.createElement('button');
   btnPdf.className = 'btn-pdf';
   btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)';
@@ -582,7 +600,6 @@ function renderStats(){
   $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
-// ===== ГЕНЕРАЦИЯ PDF =====
 function generatePDF() {
   const today = new Date();
   const year = today.getFullYear();
@@ -622,7 +639,6 @@ function generatePDF() {
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div');
         slot.className = 'pdf-slot';
-        // Сумма убрана, остался только time и name
         slot.innerHTML = `
           <span><strong>${appt.time}</strong> — ${appt.name}</span>
         `;
