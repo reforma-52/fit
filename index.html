@@ -82,9 +82,7 @@
     box-shadow:0 2px 8px rgba(20,25,45,.06);
   }
   
-  .slot.busy-other { background:#f9f9fa; opacity: 0.7; }
-  .slot.busy-other .time-input { color: #8a90a2; }
-  .slot.busy-other .info input.name-input { color: #8a90a2; }
+  /* Убрали стили для busy-other, так как эти блоки больше не рендерятся */
 
   .slot .time-input {
     font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none;
@@ -136,7 +134,6 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  /* Статистика */
   .stats-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -328,88 +325,76 @@ function renderGrid(){
 
   const displayList = [];
   
+  // 1. Добавляем существующие записи
+  dayAppointments.forEach(appt => {
+    displayList.push(appt);
+  });
+
+  // 2. Добавляем пустые слоты (10:00, 11:00 и т.д.), только если время не занято существующей записью
   HOURS.forEach(h => {
     const slotStart = timeToMinutes(h);
     const slotEnd = slotStart + 60;
     
-    const overlappingAppt = dayAppointments.find(appt => {
+    // Проверяем, пересекается ли этот часовой слот с какой-либо записью
+    const isOverlapping = dayAppointments.some(appt => {
       const apptStart = timeToMinutes(appt.time);
       const apptEnd = apptStart + 60;
       return apptStart < slotEnd && apptEnd > slotStart;
     });
 
-    if (overlappingAppt && overlappingAppt.time !== h) {
-      displayList.push({ 
-        id: null, date: selectedDate, time: h, name: '', price: '', 
-        isBusyOther: true, busyApptName: overlappingAppt.name, busyApptTime: overlappingAppt.time
-      });
-    } else {
-      const exactMatch = dayAppointments.find(a => a.time === h);
-      displayList.push(exactMatch || { id: null, date: selectedDate, time: h, name: '', price: '' });
+    // Если слот свободен, добавляем его в список для отображения
+    if (!isOverlapping) {
+      displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
     }
   });
 
-  dayAppointments.forEach(a => {
-    if (!HOURS.includes(a.time)) {
-      const alreadyAdded = displayList.find(d => d.id === a.id);
-      if (!alreadyAdded) displayList.push(a);
-    }
-  });
-
+  // 3. Сортируем всё вместе по времени
   displayList.sort((a, b) => a.time.localeCompare(b.time));
 
   displayList.forEach(item => {
     const isExisting = item.id !== null;
     const slotEl = document.createElement('div');
-    slotEl.className = 'slot' + (item.isBusyOther ? ' busy-other' : '');
+    slotEl.className = 'slot';
     
     const timeInput = document.createElement('input');
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
     
-    if (item.isBusyOther) {
-      timeInput.disabled = true; timeInput.style.opacity = '0.5';
-    } else {
-      timeInput.onchange = () => {
-        const newTime = timeInput.value; if (!newTime) return;
-        if (isExisting) item.time = newTime;
-        else {
-          item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' };
-          data.push(item);
-        }
-        saveData(); renderGrid();
-      };
-    }
+    timeInput.onchange = () => {
+      const newTime = timeInput.value; if (!newTime) return;
+      if (isExisting) item.time = newTime;
+      else {
+        item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' };
+        data.push(item);
+      }
+      saveData(); renderGrid();
+    };
     slotEl.appendChild(timeInput);
 
     const infoEl = document.createElement('div');
     infoEl.className = 'info';
     
-    if (item.isBusyOther) {
-      infoEl.innerHTML = `<div style="font-size:12px; color:#8a90a2; font-style:italic;">Занято: ${item.busyApptName} (${item.busyApptTime})</div>`;
-    } else {
-      const nameInput = document.createElement('input');
-      nameInput.type = 'text'; nameInput.className = 'name-input';
-      nameInput.value = item.name || ''; nameInput.placeholder = 'Свободно';
-      
-      nameInput.onblur = () => {
-        const newName = nameInput.value.trim();
-        if (newName) {
-          if (isExisting) item.name = newName;
-          else {
-            item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
-            data.push(item);
-          }
-          saveData(); renderGrid(); renderWeek(); 
-        } else {
-          if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.className = 'name-input';
+    nameInput.value = item.name || ''; nameInput.placeholder = 'Свободно';
+    
+    nameInput.onblur = () => {
+      const newName = nameInput.value.trim();
+      if (newName) {
+        if (isExisting) item.name = newName;
+        else {
+          item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
+          data.push(item);
         }
-      };
-      nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
-      infoEl.appendChild(nameInput);
-    }
+        saveData(); renderGrid(); renderWeek(); 
+      } else {
+        if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
+      }
+    };
+    nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
+    infoEl.appendChild(nameInput);
     slotEl.appendChild(infoEl);
 
-    if (item.name && !item.isBusyOther) {
+    if (item.name) {
       const statusEl = document.createElement('span');
       statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
       slotEl.appendChild(statusEl);
@@ -421,11 +406,11 @@ function renderGrid(){
         saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
       };
       slotEl.appendChild(delBtn);
-    } else if (!item.isBusyOther) {
+    } else {
       slotEl.appendChild(document.createElement('div')).style.width = '26px';
     }
 
-    if (item.name && !item.isBusyOther) {
+    if (item.name) {
       const priceWrap = document.createElement('div');
       priceWrap.className = 'price-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -504,13 +489,9 @@ function renderStats(){
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
   
-  // Доход за месяц
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
-  
-  // Количество часов за месяц (каждая запись с именем = 1 час)
   const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name).length;
 
-  // Блок карточек (теперь сетка 2 на 2)
   const statsGrid = document.createElement('div');
   statsGrid.className = 'stats-grid';
   
