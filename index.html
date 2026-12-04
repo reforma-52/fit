@@ -27,9 +27,17 @@
     background:linear-gradient(135deg,#1a1a2e,#16213e);
     color:#fff; padding:20px 18px 16px; position:sticky; top:0; z-index:50;
     box-shadow:0 2px 12px rgba(0,0,0,.15);
+    display: flex; justify-content: space-between; align-items: center;
   }
+  header div { flex: 1; }
   header h1 { font-size:19px; font-weight:700; letter-spacing:.3px; }
   header p { font-size:12px; opacity:.65; margin-top:3px; }
+  
+  .btn-header {
+    background: rgba(255,255,255,0.15); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
 
   .tabs { display:flex; background:#fff; border-bottom:1px solid #eef0f4; }
   .tab {
@@ -173,10 +181,10 @@
   }
   .btn-pdf:active { transform: scale(0.98); }
 
-  /* ====== СТИЛИ ДЛЯ КОМПАКТНОГО PDF ====== */
+  /* ====== СТИЛИ ДЛЯ PDF ====== */
   #pdf-template {
     display: none;
-    padding: 10mm; /* Отступы по краям листа */
+    padding: 10mm;
     font-family: Arial, sans-serif;
     color: #000;
     background: #fff;
@@ -185,36 +193,48 @@
   .pdf-header h2 { font-size: 18px; margin-bottom: 2px; }
   .pdf-header p { font-size: 12px; color: #666; }
   
-  /* Сетка в 2 колонки для дней */
-  .pdf-days-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px 20px; /* Отступы между колонками */
-  }
-  .pdf-day-block { 
-    margin-bottom: 5px; 
-    page-break-inside: avoid; 
-  }
+  .pdf-day-block { margin-bottom: 8px; page-break-inside: avoid; }
   .pdf-day-title { 
-    font-size: 12px; 
-    font-weight: bold; 
-    margin-bottom: 4px; 
-    border-bottom: 1px solid #ccc;
-    padding-bottom: 2px;
+    font-size: 13px; font-weight: bold; border-bottom: 1px solid #ccc;
+    padding-bottom: 2px; margin-bottom: 4px;
   }
-  .pdf-slot { 
-    font-size: 11px; 
-    margin-bottom: 2px; 
-    line-height: 1.2;
+  .pdf-slot { font-size: 12px; margin-bottom: 2px; line-height: 1.3; padding-left: 10px; }
+  .pdf-empty { font-size: 11px; color: #888; font-style: italic; padding-left: 10px; }
+
+  /* ====== МОДАЛКА ШАБЛОНОВ ====== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 20px;
   }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 20px; width: 100%; max-width: 400px;
+    padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; color: #8a90a2; margin-bottom: 4px; font-weight: 600; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px; border: 1px solid #dfe3ea; border-radius: 8px;
+    font-family: inherit; font-size: 14px; outline: none;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions button {
+    flex: 1; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; border: none;
+  }
+  .btn-cancel { background: #f4f5f7; color: #8a90a2; }
+  .btn-save { background: #e94560; color: #fff; }
 </style>
 </head>
 <body>
 
 <div class="app-container">
   <header>
-    <h1>FitTrainer</h1>
-    <p>Запись клиентов на занятия</p>
+    <div>
+      <h1>FitTrainer</h1>
+      <p>Запись клиентов на занятия</p>
+    </div>
+    <button class="btn-header" onclick="openTemplateModal()">📅 Шаблон</button>
   </header>
 
   <div class="tabs">
@@ -245,8 +265,43 @@
   </div>
 </div>
 
-<div id="pdf-template"></div>
+<!-- Модалка для шаблонов -->
+<div class="modal-overlay" id="templateModal">
+  <div class="modal">
+    <h2>Заполнить на месяц</h2>
+    <p style="font-size:12px; color:#666; margin-bottom:15px;">Запись появится на всех выбранных днях недели в текущем месяце.</p>
+    
+    <div class="form-group">
+      <label>Название группы / Имя</label>
+      <input type="text" id="tplName" placeholder="Танцы дети 6+">
+    </div>
+    
+    <div class="form-group">
+      <label>День недели</label>
+      <select id="tplDay">
+        <option value="1">Понедельник</option>
+        <option value="2">Вторник</option>
+        <option value="3">Среда</option>
+        <option value="4">Четверг</option>
+        <option value="5">Пятница</option>
+        <option value="6">Суббота</option>
+        <option value="0">Воскресенье</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label>Время</label>
+      <input type="time" id="tplTime" value="16:00">
+    </div>
 
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeTemplateModal()">Отмена</button>
+      <button class="btn-save" onclick="applyTemplate()">Заполнить</button>
+    </div>
+  </div>
+</div>
+
+<div id="pdf-template"></div>
 <div class="sync-status" id="syncStatus">Сохранение...</div>
 
 <script>
@@ -311,6 +366,65 @@ function saveData() {
       setTimeout(() => { status.classList.remove('show'); status.style.background = '#1a1a2e'; }, 3000);
     }
   }, 500);
+}
+
+// ===== ЛОГИКА ШАБЛОНОВ =====
+function openTemplateModal() {
+  $('tplName').value = '';
+  $('templateModal').classList.add('show');
+}
+
+function closeTemplateModal() {
+  $('templateModal').classList.remove('show');
+}
+
+function applyTemplate() {
+  const name = $('tplName').value.trim();
+  const targetDay = parseInt($('tplDay').value);
+  const time = $('tplTime').value;
+
+  if (!name || !time) {
+    alert('Заполните название и время');
+    return;
+  }
+
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  let addedCount = 0;
+
+  // Проходим по каждому дню текущего месяца
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    if (d.getDay() === targetDay) { // Если это нужный день недели
+      const dateStr = fmt(d);
+      
+      // Проверяем, нет ли уже записи на это время в этот день
+      const exists = data.some(s => s.date === dateStr && s.time === time);
+      
+      if (!exists) {
+        data.push({
+          id: 's' + Date.now() + Math.random().toString(36).slice(2,5),
+          date: dateStr,
+          time: time,
+          name: name,
+          price: ''
+        });
+        addedCount++;
+      }
+    }
+  }
+
+  if (addedCount > 0) {
+    saveData();
+    renderGrid();
+    closeTemplateModal();
+    alert(`Успешно добавлено ${addedCount} записей на текущий месяц.`);
+  } else {
+    alert('На эти дни уже есть записи в это время, ничего не добавлено.');
+  }
 }
 
 window.switchTab = function(tab){
@@ -571,110 +685,4 @@ function renderStats(){
   statsNav.className = 'week-nav';
   statsNav.style.padding = '14px 0';
   const end = addDays(weekStart, 6);
-  const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
-  const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
-  
-  statsNav.innerHTML = `
-    <button id="statsPrev">‹</button>
-    <span class="week-title">${t1} — ${t2}</span>
-    <button id="statsNext">›</button>
-  `;
-  container.appendChild(statsNav);
-
-  const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
-  weekList.innerHTML = '<h3>Доход за неделю</h3>';
-  
-  let weekTotal = 0;
-  for (let i=0; i<7; i++){
-    const d = addDays(weekStart, i); const ds = fmt(d);
-    const daySum = data.filter(s => s.date === ds && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
-    weekTotal += daySum;
-    
-    const row = document.createElement('div'); row.className = 'stat-row';
-    row.innerHTML = `
-      <span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span>
-      <span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>
-    `;
-    weekList.appendChild(row);
-  }
-  
-  const totalRow = document.createElement('div');
-  totalRow.className = 'stat-row';
-  totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
-  totalRow.innerHTML = `<span>Итого за неделю</span><span style="color:#12a15a;">${weekTotal} ₽</span>`;
-  weekList.appendChild(totalRow);
-  
-  container.appendChild(weekList);
-
-  $('statsPrev').onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
-  $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
-}
-
-// ===== ГЕНЕРАЦИЯ КОМПАКТНОГО PDF =====
-function generatePDF() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
-  const pdfContainer = $('pdf-template');
-  pdfContainer.innerHTML = '';
-
-  // Заголовок
-  const header = document.createElement('div');
-  header.className = 'pdf-header';
-  header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
-  pdfContainer.appendChild(header);
-
-  // Контейнер для двух колонок
-  const gridContainer = document.createElement('div');
-  gridContainer.className = 'pdf-days-grid';
-  pdfContainer.appendChild(gridContainer);
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
-    
-    // Пропускаем пустые дни
-    if (dayAppointments.length === 0) continue;
-
-    const dayBlock = document.createElement('div');
-    dayBlock.className = 'pdf-day-block';
-    
-    const dayTitle = document.createElement('div');
-    dayTitle.className = 'pdf-day-title';
-    const dateObj = new Date(dateStr + 'T00:00:00');
-    const dayOfWeek = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][dateObj.getDay()];
-    dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
-    dayBlock.appendChild(dayTitle);
-
-    dayAppointments.forEach(appt => {
-      const slot = document.createElement('div');
-      slot.className = 'pdf-slot';
-      slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`;
-      dayBlock.appendChild(slot);
-    });
-    
-    gridContainer.appendChild(dayBlock);
-  }
-
-  const opt = {
-    margin:       5, // Минимальные отступы
-    filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { scale: 2 },
-    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  };
-
-  pdfContainer.style.display = 'block';
-  html2pdf().set(opt).from(pdfContainer).save().then(() => {
-    pdfContainer.style.display = 'none';
-  });
-}
-
-loadFromSheet();
-</script>
-</body>
-</html>
+  const t1 = weekStart.getDate()+' '+MONTHS[week
