@@ -82,16 +82,9 @@
     box-shadow:0 2px 8px rgba(20,25,45,.06);
   }
   
-  /* Стили для ЗАНЯТОГО времени */
-  .slot.busy-other {
-    background:#f9f9fa; opacity: 0.7;
-  }
-  .slot.busy-other .time-input {
-    color: #8a90a2;
-  }
-  .slot.busy-other .info input.name-input {
-    color: #8a90a2;
-  }
+  .slot.busy-other { background:#f9f9fa; opacity: 0.7; }
+  .slot.busy-other .time-input { color: #8a90a2; }
+  .slot.busy-other .info input.name-input { color: #8a90a2; }
 
   .slot .time-input {
     font-size:15px; font-weight:800; color:#1a1a2e; width:70px; border:none;
@@ -143,13 +136,22 @@
   .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
 
-  .stat-card {
-    background:#fff; border-radius:16px; padding:18px; margin-bottom:14px;
-    box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
+  /* Статистика */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
   }
-  .stat-card .label { font-size:13px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
-  .stat-card .value { font-size:28px; font-weight:800; color:#1a1a2e; margin-top:4px; }
+  .stat-card {
+    background:#fff; border-radius:16px; padding:16px; 
+    box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .stat-card .label { font-size:11px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .stat-card .value { font-size:22px; font-weight:800; color:#1a1a2e; margin-top:4px; }
   .stat-card .value.green { color:#12a15a; }
+  .stat-card .value.blue { color:#007aff; }
   
   .week-stats-list { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   .week-stats-list h3 { font-size:15px; font-weight:700; margin-bottom:12px; }
@@ -225,7 +227,6 @@ function fmt(d){
 }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
-// Функция перевода "HH:mm" в минуты для проверки пересечения
 function timeToMinutes(timeStr) {
   if (!timeStr) return 0;
   const [h, m] = timeStr.split(':').map(Number);
@@ -323,52 +324,35 @@ function renderGrid(){
   const HOURS = []; for(let i=10; i<=19; i++) HOURS.push(String(i).padStart(2,'0') + ':00');
 
   const dayAppointments = data.filter(s => s.date === selectedDate);
-  
-  // Сортируем существующие записи по времени для удобства
   dayAppointments.sort((a,b) => a.time.localeCompare(b.time));
 
   const displayList = [];
   
-  // Проходим по каждому часу (10:00, 11:00 и т.д.)
   HOURS.forEach(h => {
     const slotStart = timeToMinutes(h);
-    const slotEnd = slotStart + 60; // Слот длится 60 минут
+    const slotEnd = slotStart + 60;
     
-    // Ищем, есть ли запись, которая ПЕРЕСЕКАЕТСЯ с этим часом
     const overlappingAppt = dayAppointments.find(appt => {
       const apptStart = timeToMinutes(appt.time);
       const apptEnd = apptStart + 60;
-      // Пересечение: начало слота меньше конца записи И конец слота больше начала записи
       return apptStart < slotEnd && apptEnd > slotStart;
     });
 
     if (overlappingAppt && overlappingAppt.time !== h) {
-      // Если время занято ДРУГОЙ записью (например, запись на 16:30, а мы смотрим на 17:00)
       displayList.push({ 
-        id: null, 
-        date: selectedDate, 
-        time: h, 
-        name: '', 
-        price: '', 
-        isBusyOther: true, 
-        busyApptName: overlappingAppt.name,
-        busyApptTime: overlappingAppt.time
+        id: null, date: selectedDate, time: h, name: '', price: '', 
+        isBusyOther: true, busyApptName: overlappingAppt.name, busyApptTime: overlappingAppt.time
       });
     } else {
-      // Если это точное совпадение времени или слот полностью свободен
       const exactMatch = dayAppointments.find(a => a.time === h);
       displayList.push(exactMatch || { id: null, date: selectedDate, time: h, name: '', price: '' });
     }
   });
 
-  // Добавляем записи с нестандартным временем (например, 16:30), которых нет в списке HOURS
   dayAppointments.forEach(a => {
     if (!HOURS.includes(a.time)) {
-      // Проверяем, не добавили ли мы уже этот слот как "пересекающийся"
       const alreadyAdded = displayList.find(d => d.id === a.id);
-      if (!alreadyAdded) {
-        displayList.push(a);
-      }
+      if (!alreadyAdded) displayList.push(a);
     }
   });
 
@@ -382,10 +366,8 @@ function renderGrid(){
     const timeInput = document.createElement('input');
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
     
-    // Если время занято другой записью, блокируем изменение времени
     if (item.isBusyOther) {
-      timeInput.disabled = true; 
-      timeInput.style.opacity = '0.5';
+      timeInput.disabled = true; timeInput.style.opacity = '0.5';
     } else {
       timeInput.onchange = () => {
         const newTime = timeInput.value; if (!newTime) return;
@@ -403,7 +385,6 @@ function renderGrid(){
     infoEl.className = 'info';
     
     if (item.isBusyOther) {
-      // Показываем, что время занято другой тренировкой
       infoEl.innerHTML = `<div style="font-size:12px; color:#8a90a2; font-style:italic;">Занято: ${item.busyApptName} (${item.busyApptTime})</div>`;
     } else {
       const nameInput = document.createElement('input');
@@ -522,15 +503,32 @@ function renderStats(){
   
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
+  
+  // Доход за месяц
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+  
+  // Количество часов за месяц (каждая запись с именем = 1 час)
+  const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name).length;
 
-  const cardToday = document.createElement('div'); cardToday.className = 'stat-card';
-  cardToday.innerHTML = `<div class="label">Сегодня</div><div class="value green">${todaySum} ₽</div>`;
-  container.appendChild(cardToday);
-
-  const cardMonth = document.createElement('div'); cardMonth.className = 'stat-card';
-  cardMonth.innerHTML = `<div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div><div class="value">${monthSum} ₽</div>`;
-  container.appendChild(cardMonth);
+  // Блок карточек (теперь сетка 2 на 2)
+  const statsGrid = document.createElement('div');
+  statsGrid.className = 'stats-grid';
+  
+  statsGrid.innerHTML = `
+    <div class="stat-card">
+      <div class="label">Сегодня</div>
+      <div class="value green">${todaySum} ₽</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div>
+      <div class="value">${monthSum} ₽</div>
+    </div>
+    <div class="stat-card" style="grid-column: span 2;">
+      <div class="label">Отработано часов за месяц</div>
+      <div class="value blue">${monthHours} ч.</div>
+    </div>
+  `;
+  container.appendChild(statsGrid);
 
   const statsNav = document.createElement('div');
   statsNav.className = 'week-nav';
