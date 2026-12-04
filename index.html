@@ -57,7 +57,6 @@
   .week-slot { background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px; box-shadow:0 1px 4px rgba(20,25,45,.04); }
   .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
-  .week-slot .price { font-size:13px; font-weight:700; color:#12a15a; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
   .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
   .stat-card { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center; display: flex; flex-direction: column; justify-content: center; }
@@ -94,7 +93,6 @@
       <h1>FitTrainer</h1>
       <p>Запись клиентов на занятия</p>
     </div>
-    <!-- Кнопка вызова шаблона -->
     <button class="btn-header" onclick="addTemplate()">📅 Шаблон</button>
   </header>
 
@@ -188,7 +186,7 @@ function saveData() {
   }, 500);
 }
 
-// ====== ЛОГИКА ШАБЛОНА БЕЗ МОДАЛЬНЫХ ОКОН ======
+// ====== ЛОГИКА ШАБЛОНА ======
 function addTemplate() {
   const name = prompt("Введите название группы или имя клиента:");
   if (!name) return;
@@ -381,7 +379,8 @@ function renderWeekView(){
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div'); slot.className = 'week-slot';
         let statusHtml = (appt.price && Number(appt.price) > 0) ? '<span class="status confirmed">Подтв.</span>' : '<span class="status pending">Ожидает</span>';
-        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}${statusHtml}`;
+        // Убрали вывод суммы (price)
+        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${statusHtml}`;
         block.appendChild(slot);
       });
     }
@@ -398,7 +397,9 @@ function renderStats(){
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
-  const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name).length;
+  
+  // СЧИТАЕМ ЧАСЫ ТОЛЬКО ТАМ, ГДЕ ЕСТЬ СУММА (ПОДТВЕРЖДЕНО)
+  const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price && Number(s.price) > 0).length;
 
   const statsGrid = document.createElement('div'); statsGrid.className = 'stats-grid';
   statsGrid.innerHTML = `
