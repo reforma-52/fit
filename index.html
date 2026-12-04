@@ -97,13 +97,12 @@
   }
   .slot .info input.name-input::placeholder { color:#c3c7d1; font-weight:400; font-style:italic; }
 
-  /* Стили для статусов */
   .status {
     font-size:10px; font-weight:700; padding:4px 9px; border-radius:20px;
     text-transform:uppercase; letter-spacing:.4px; margin-left:8px; flex-shrink:0;
   }
-  .status.confirmed { background:#e6f7ee; color:#12a15a; } /* Зеленый */
-  .status.pending { background:#fff4e0; color:#d18b00; }   /* Желтый */
+  .status.confirmed { background:#e6f7ee; color:#12a15a; }
+  .status.pending { background:#fff4e0; color:#d18b00; }
 
   .slot .del {
     background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer;
@@ -174,20 +173,40 @@
   }
   .btn-pdf:active { transform: scale(0.98); }
 
+  /* ====== СТИЛИ ДЛЯ КОМПАКТНОГО PDF ====== */
   #pdf-template {
     display: none;
-    padding: 20px;
+    padding: 10mm; /* Отступы по краям листа */
     font-family: Arial, sans-serif;
     color: #000;
     background: #fff;
   }
-  .pdf-header { text-align: center; margin-bottom: 20px; }
-  .pdf-header h2 { font-size: 20px; margin-bottom: 5px; }
-  .pdf-header p { font-size: 14px; color: #666; }
-  .pdf-day { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
-  .pdf-day-title { font-size: 16px; font-weight: bold; margin-bottom: 6px; background: #f4f5f7; padding: 5px; }
-  .pdf-slot { font-size: 14px; margin-bottom: 4px; display: flex; justify-content: space-between; }
-  .pdf-empty { font-size: 14px; color: #888; font-style: italic; }
+  .pdf-header { text-align: center; margin-bottom: 15px; }
+  .pdf-header h2 { font-size: 18px; margin-bottom: 2px; }
+  .pdf-header p { font-size: 12px; color: #666; }
+  
+  /* Сетка в 2 колонки для дней */
+  .pdf-days-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 20px; /* Отступы между колонками */
+  }
+  .pdf-day-block { 
+    margin-bottom: 5px; 
+    page-break-inside: avoid; 
+  }
+  .pdf-day-title { 
+    font-size: 12px; 
+    font-weight: bold; 
+    margin-bottom: 4px; 
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 2px;
+  }
+  .pdf-slot { 
+    font-size: 11px; 
+    margin-bottom: 2px; 
+    line-height: 1.2;
+  }
 </style>
 </head>
 <body>
@@ -413,19 +432,13 @@ function renderGrid(){
     infoEl.appendChild(nameInput);
     slotEl.appendChild(infoEl);
 
-    // ЛОГИКА СТАТУСОВ (Желтый / Зеленый)
     if (item.name) {
       const statusEl = document.createElement('span');
-      
-      // Если сумма введена и больше нуля — зеленый, иначе — желтый
       if (item.price && Number(item.price) > 0) {
-        statusEl.className = 'status confirmed'; 
-        statusEl.textContent = 'Подтв.';
+        statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
       } else {
-        statusEl.className = 'status pending'; 
-        statusEl.textContent = 'Ожидает';
+        statusEl.className = 'status pending'; statusEl.textContent = 'Ожидает';
       }
-      
       slotEl.appendChild(statusEl);
 
       const delBtn = document.createElement('button');
@@ -446,13 +459,10 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      
-      // При вводе суммы мы перерисовываем сетку, чтобы обновить цвет статуса
       priceInput.onblur = () => {
         item.price = priceInput.value ? Number(priceInput.value) : '';
         saveData(); renderGrid(); renderStats();
       };
-      
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       slotEl.appendChild(priceWrap);
@@ -600,6 +610,7 @@ function renderStats(){
   $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
+// ===== ГЕНЕРАЦИЯ КОМПАКТНОГО PDF =====
 function generatePDF() {
   const today = new Date();
   const year = today.getFullYear();
@@ -611,17 +622,26 @@ function generatePDF() {
   const pdfContainer = $('pdf-template');
   pdfContainer.innerHTML = '';
 
+  // Заголовок
   const header = document.createElement('div');
   header.className = 'pdf-header';
   header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
   pdfContainer.appendChild(header);
 
+  // Контейнер для двух колонок
+  const gridContainer = document.createElement('div');
+  gridContainer.className = 'pdf-days-grid';
+  pdfContainer.appendChild(gridContainer);
+
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
     
+    // Пропускаем пустые дни
+    if (dayAppointments.length === 0) continue;
+
     const dayBlock = document.createElement('div');
-    dayBlock.className = 'pdf-day';
+    dayBlock.className = 'pdf-day-block';
     
     const dayTitle = document.createElement('div');
     dayTitle.className = 'pdf-day-title';
@@ -630,27 +650,18 @@ function generatePDF() {
     dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
     dayBlock.appendChild(dayTitle);
 
-    if (dayAppointments.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'pdf-empty';
-      empty.textContent = 'Нет записей';
-      dayBlock.appendChild(empty);
-    } else {
-      dayAppointments.forEach(appt => {
-        const slot = document.createElement('div');
-        slot.className = 'pdf-slot';
-        slot.innerHTML = `
-          <span><strong>${appt.time}</strong> — ${appt.name}</span>
-        `;
-        dayBlock.appendChild(slot);
-      });
-    }
+    dayAppointments.forEach(appt => {
+      const slot = document.createElement('div');
+      slot.className = 'pdf-slot';
+      slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`;
+      dayBlock.appendChild(slot);
+    });
     
-    pdfContainer.appendChild(dayBlock);
+    gridContainer.appendChild(dayBlock);
   }
 
   const opt = {
-    margin:       10,
+    margin:       5, // Минимальные отступы
     filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
     image:        { type: 'jpeg', quality: 0.98 },
     html2canvas:  { scale: 2 },
