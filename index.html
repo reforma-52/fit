@@ -301,11 +301,11 @@
 <div class="sync-status" id="syncStatus">Сохранение...</div>
 
 <script>
+// Ваша ссылка на Google Apps Script
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarmsRSR7rpApKepdcE-W7FSfkG8vfDrwxHaxJHY9vFJWZ4PQg/exec';
 
 let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
-// Инициализируем пустым массивом
 let data = []; 
 
 const $ = id => document.getElementById(id);
@@ -327,20 +327,11 @@ function timeToMinutes(timeStr) {
   return h * 60 + m;
 }
 
-// Сначала рисуем интерфейс, потом грузим данные
-function init() {
-  renderWeek();
-  renderGrid();
-  loadFromSheet();
-}
-
 async function loadFromSheet() {
   try {
     const res = await fetch(GAS_URL);
     const json = await res.json();
-    if (Array.isArray(json)) {
-      data = json;
-    }
+    if (Array.isArray(json)) data = json;
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
@@ -354,12 +345,8 @@ async function loadFromSheet() {
 
 function saveData() {
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  
   const status = $('syncStatus');
-  if(status) {
-    status.classList.add('show');
-    status.textContent = 'Сохранение...';
-  }
+  if(status) { status.classList.add('show'); status.textContent = 'Сохранение...'; }
 
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
@@ -384,24 +371,24 @@ function saveData() {
 }
 
 // ===== ЛОГИКА ШАБЛОНОВ =====
-function openTemplateModal() {
-  $('tplName').value = '';
-  $('templateModal').classList.add('show');
+window.openTemplateModal = function() {
+  const el = $('tplName');
+  if(el) el.value = '';
+  const modal = $('templateModal');
+  if(modal) modal.classList.add('show');
 }
 
-function closeTemplateModal() {
-  $('templateModal').classList.remove('show');
+window.closeTemplateModal = function() {
+  const modal = $('templateModal');
+  if(modal) modal.classList.remove('show');
 }
 
-function applyTemplate() {
+window.applyTemplate = function() {
   const name = $('tplName').value.trim();
   const targetDay = parseInt($('tplDay').value);
   const time = $('tplTime').value;
 
-  if (!name || !time) {
-    alert('Заполните название и время');
-    return;
-  }
+  if (!name || !time) { alert('Заполните название и время'); return; }
 
   const today = new Date();
   const year = today.getFullYear();
@@ -415,14 +402,10 @@ function applyTemplate() {
     if (d.getDay() === targetDay) { 
       const dateStr = fmt(d);
       const exists = data.some(s => s.date === dateStr && s.time === time);
-      
       if (!exists) {
         data.push({
           id: 's' + Date.now() + Math.random().toString(36).slice(2,5),
-          date: dateStr,
-          time: time,
-          name: name,
-          price: ''
+          date: dateStr, time: time, name: name, price: ''
         });
         addedCount++;
       }
@@ -430,9 +413,7 @@ function applyTemplate() {
   }
 
   if (addedCount > 0) {
-    saveData();
-    renderGrid();
-    closeTemplateModal();
+    saveData(); renderGrid(); closeTemplateModal();
     alert(`Успешно добавлено ${addedCount} записей.`);
   } else {
     alert('На эти дни уже есть записи в это время.');
@@ -459,8 +440,7 @@ window.switchTab = function(tab){
 };
 
 function renderWeek(){
-  const daysEl = $('weekDays'); 
-  if(!daysEl) return;
+  const daysEl = $('weekDays'); if(!daysEl) return;
   daysEl.innerHTML = '';
   const todayStr = fmt(new Date());
   const DOW = ['пн','вт','ср','чт','пт','сб','вс'];
@@ -471,9 +451,7 @@ function renderWeek(){
     const hasSlots = data.some(s=>s.date===ds && s.name);
     const el = document.createElement('div');
     el.className = 'day-cell' + (ds===todayStr ? ' today' : '') + (ds===selectedDate ? ' active' : '');
-    el.innerHTML = `<div class="dow">${DOW[i]}</div>
-                    <div class="num">${d.getDate()}</div>
-                    <div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
+    el.innerHTML = `<div class="dow">${DOW[i]}</div><div class="num">${d.getDate()}</div><div class="dot" style="${hasSlots?'':'visibility:hidden'}"></div>`;
     el.onclick = ()=>{ selectedDate = ds; renderWeek(); renderGrid(); };
     daysEl.appendChild(el);
   }
@@ -484,15 +462,12 @@ function renderWeek(){
 
   const pw = $('prevWeek');
   if(pw) pw.onclick = ()=>{ weekStart = addDays(weekStart,-7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
-  
   const nw = $('nextWeek');
   if(nw) nw.onclick = ()=>{ weekStart = addDays(weekStart,7); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
 }
 
 function renderGrid(){
-  const grid = $('timeGrid'); 
-  if(!grid) return;
-  
+  const grid = $('timeGrid'); if(!grid) return;
   const d = new Date(selectedDate+'T00:00:00');
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const dl = $('dayLabel');
@@ -500,27 +475,21 @@ function renderGrid(){
 
   grid.innerHTML = '';
   const HOURS = []; for(let i=10; i<=19; i++) HOURS.push(String(i).padStart(2,'0') + ':00');
-
   const dayAppointments = data.filter(s => s.date === selectedDate);
   dayAppointments.sort((a,b) => a.time.localeCompare(b.time));
 
   const displayList = [];
-  
   dayAppointments.forEach(appt => { displayList.push(appt); });
 
   HOURS.forEach(h => {
     const slotStart = timeToMinutes(h);
     const slotEnd = slotStart + 60;
-    
     const isOverlapping = dayAppointments.some(appt => {
       const apptStart = timeToMinutes(appt.time);
       const apptEnd = apptStart + 60;
       return apptStart < slotEnd && apptEnd > slotStart;
     });
-
-    if (!isOverlapping) {
-      displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
-    }
+    if (!isOverlapping) displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
   });
 
   displayList.sort((a, b) => a.time.localeCompare(b.time));
@@ -532,33 +501,24 @@ function renderGrid(){
     
     const timeInput = document.createElement('input');
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
-    
     timeInput.onchange = () => {
       const newTime = timeInput.value; if (!newTime) return;
       if (isExisting) item.time = newTime;
-      else {
-        item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' };
-        data.push(item);
-      }
+      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' }; data.push(item); }
       saveData(); renderGrid();
     };
     slotEl.appendChild(timeInput);
 
     const infoEl = document.createElement('div');
     infoEl.className = 'info';
-    
     const nameInput = document.createElement('input');
     nameInput.type = 'text'; nameInput.className = 'name-input';
     nameInput.value = item.name || ''; nameInput.placeholder = 'Свободно';
-    
     nameInput.onblur = () => {
       const newName = nameInput.value.trim();
       if (newName) {
         if (isExisting) item.name = newName;
-        else {
-          item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' };
-          data.push(item);
-        }
+        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' }; data.push(item); }
         saveData(); renderGrid(); renderWeek(); 
       } else {
         if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
@@ -570,24 +530,16 @@ function renderGrid(){
 
     if (item.name) {
       const statusEl = document.createElement('span');
-      if (item.price && Number(item.price) > 0) {
-        statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.';
-      } else {
-        statusEl.className = 'status pending'; statusEl.textContent = 'Ожидает';
-      }
+      if (item.price && Number(item.price) > 0) { statusEl.className = 'status confirmed'; statusEl.textContent = 'Подтв.'; }
+      else { statusEl.className = 'status pending'; statusEl.textContent = 'Ожидает'; }
       slotEl.appendChild(statusEl);
 
       const delBtn = document.createElement('button');
       delBtn.className = 'del'; delBtn.innerHTML = '×';
-      delBtn.onclick = () => {
-        data = data.filter(s => s.id !== item.id);
-        saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats();
-      };
+      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
       slotEl.appendChild(delBtn);
     } else {
-      const spacer = document.createElement('div');
-      spacer.style.width = '26px';
-      slotEl.appendChild(spacer);
+      const spacer = document.createElement('div'); spacer.style.width = '26px'; slotEl.appendChild(spacer);
     }
 
     if (item.name) {
@@ -597,43 +549,32 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      priceInput.onblur = () => {
-        item.price = priceInput.value ? Number(priceInput.value) : '';
-        saveData(); renderGrid(); renderStats();
-      };
+      priceInput.onblur = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       slotEl.appendChild(priceWrap);
     }
-
     grid.appendChild(slotEl);
   });
 }
 
 function renderWeekView(){
-  const container = $('weekViewContent'); 
-  if(!container) return;
+  const container = $('weekViewContent'); if(!container) return;
   container.innerHTML = '';
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 
   const nav = document.createElement('div');
-  nav.className = 'week-nav';
-  nav.style.padding = '0 0 14px 0';
+  nav.className = 'week-nav'; nav.style.padding = '0 0 14px 0';
   const end = addDays(weekStart, 6);
   const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
   const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
   
-  nav.innerHTML = `
-    <button id="weekViewPrev">‹</button>
-    <span class="week-title">${t1} — ${t2}</span>
-    <button id="weekViewNext">›</button>
-  `;
+  nav.innerHTML = `<button id="weekViewPrev">‹</button><span class="week-title">${t1} — ${t2}</span><button id="weekViewNext">›</button>`;
   container.appendChild(nav);
 
   const wp = $('weekViewPrev');
   if(wp) wp.onclick = () => { weekStart = addDays(weekStart, -7); renderWeekView(); };
-  
   const wn = $('weekViewNext');
   if(wn) wn.onclick = () => { weekStart = addDays(weekStart, 7); renderWeekView(); };
 
@@ -652,20 +593,8 @@ function renderWeekView(){
     } else {
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div'); slot.className = 'week-slot';
-        
-        let statusHtml = '';
-        if (appt.price && Number(appt.price) > 0) {
-            statusHtml = '<span class="status confirmed">Подтв.</span>';
-        } else {
-            statusHtml = '<span class="status pending">Ожидает</span>';
-        }
-
-        slot.innerHTML = `
-          <div class="time">${appt.time}</div>
-          <div class="name">${appt.name}</div>
-          ${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}
-          ${statusHtml}
-        `;
+        let statusHtml = (appt.price && Number(appt.price) > 0) ? '<span class="status confirmed">Подтв.</span>' : '<span class="status pending">Ожидает</span>';
+        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${appt.price ? `<div class="price">${appt.price} ₽</div>` : ''}${statusHtml}`;
         block.appendChild(slot);
       });
     }
@@ -674,8 +603,7 @@ function renderWeekView(){
 }
 
 function renderStats(){
-  const container = $('statsContent'); 
-  if(!container) return;
+  const container = $('statsContent'); if(!container) return;
   container.innerHTML = '';
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
@@ -683,47 +611,28 @@ function renderStats(){
   
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
-  
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name).length;
 
-  const statsGrid = document.createElement('div');
-  statsGrid.className = 'stats-grid';
-  
+  const statsGrid = document.createElement('div'); statsGrid.className = 'stats-grid';
   statsGrid.innerHTML = `
-    <div class="stat-card">
-      <div class="label">Сегодня</div>
-      <div class="value green">${todaySum} ₽</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div>
-      <div class="value">${monthSum} ₽</div>
-    </div>
-    <div class="stat-card" style="grid-column: span 2;">
-      <div class="label">Отработано часов за месяц</div>
-      <div class="value blue">${monthHours} ч.</div>
-    </div>
+    <div class="stat-card"><div class="label">Сегодня</div><div class="value green">${todaySum} ₽</div></div>
+    <div class="stat-card"><div class="label">За месяц (${MONTHS[new Date().getMonth()]})</div><div class="value">${monthSum} ₽</div></div>
+    <div class="stat-card" style="grid-column: span 2;"><div class="label">Отработано часов за месяц</div><div class="value blue">${monthHours} ч.</div></div>
   `;
   container.appendChild(statsGrid);
 
   const btnPdf = document.createElement('button');
-  btnPdf.className = 'btn-pdf';
-  btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)';
-  btnPdf.onclick = generatePDF;
+  btnPdf.className = 'btn-pdf'; btnPdf.innerHTML = '📄 Скачать расписание на месяц (PDF)'; btnPdf.onclick = generatePDF;
   container.appendChild(btnPdf);
 
   const statsNav = document.createElement('div');
-  statsNav.className = 'week-nav';
-  statsNav.style.padding = '14px 0';
+  statsNav.className = 'week-nav'; statsNav.style.padding = '14px 0';
   const end = addDays(weekStart, 6);
   const t1 = weekStart.getDate()+' '+MONTHS[weekStart.getMonth()];
   const t2 = end.getDate()+' '+MONTHS[end.getMonth()];
   
-  statsNav.innerHTML = `
-    <button id="statsPrev">‹</button>
-    <span class="week-title">${t1} — ${t2}</span>
-    <button id="statsNext">›</button>
-  `;
+  statsNav.innerHTML = `<button id="statsPrev">‹</button><span class="week-title">${t1} — ${t2}</span><button id="statsNext">›</button>`;
   container.appendChild(statsNav);
 
   const weekList = document.createElement('div'); weekList.className = 'week-stats-list';
@@ -734,94 +643,67 @@ function renderStats(){
     const d = addDays(weekStart, i); const ds = fmt(d);
     const daySum = data.filter(s => s.date === ds && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
     weekTotal += daySum;
-    
     const row = document.createElement('div'); row.className = 'stat-row';
-    row.innerHTML = `
-      <span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span>
-      <span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>
-    `;
+    row.innerHTML = `<span class="day-name">${DOW_FULL[i]} <span style="font-size:12px; color:#8a90a2; font-weight:400;">${d.getDate()} ${MONTHS[d.getMonth()]}</span></span><span class="day-sum ${daySum === 0 ? 'empty' : ''}">${daySum > 0 ? daySum + ' ₽' : '—'}</span>`;
     weekList.appendChild(row);
   }
   
   const totalRow = document.createElement('div');
-  totalRow.className = 'stat-row';
-  totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
+  totalRow.className = 'stat-row'; totalRow.style.cssText = 'margin-top:8px; padding-top:12px; border-top:2px solid #f4f5f7; font-weight:700;';
   totalRow.innerHTML = `<span>Итого за неделю</span><span style="color:#12a15a;">${weekTotal} ₽</span>`;
   weekList.appendChild(totalRow);
-  
   container.appendChild(weekList);
 
   const sp = $('statsPrev');
   if(sp) sp.onclick = () => { weekStart = addDays(weekStart, -7); renderStats(); };
-  
   const sn = $('statsNext');
   if(sn) sn.onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
 function generatePDF() {
   const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
+  const year = today.getFullYear(); const month = today.getMonth();
   const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
-  const pdfContainer = $('pdf-template');
-  if(!pdfContainer) return;
+  const pdfContainer = $('pdf-template'); if(!pdfContainer) return;
   pdfContainer.innerHTML = '';
 
-  const header = document.createElement('div');
-  header.className = 'pdf-header';
+  const header = document.createElement('div'); header.className = 'pdf-header';
   header.innerHTML = `<h2>Расписание тренировок</h2><p>${monthNames[month]} ${year}</p>`;
   pdfContainer.appendChild(header);
 
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const dayAppointments = data.filter(s => s.date === dateStr && s.name).sort((a,b) => a.time.localeCompare(b.time));
-    
-    const dayBlock = document.createElement('div');
-    dayBlock.className = 'pdf-day-block';
-    
-    const dayTitle = document.createElement('div');
-    dayTitle.className = 'pdf-day-title';
+    const dayBlock = document.createElement('div'); dayBlock.className = 'pdf-day-block';
+    const dayTitle = document.createElement('div'); dayTitle.className = 'pdf-day-title';
     const dateObj = new Date(dateStr + 'T00:00:00');
     const dayOfWeek = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'][dateObj.getDay()];
     dayTitle.textContent = `${day} ${monthNames[month]} (${dayOfWeek})`;
     dayBlock.appendChild(dayTitle);
 
     if (dayAppointments.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'pdf-empty';
-      empty.textContent = 'Нет записей';
-      dayBlock.appendChild(empty);
+      const empty = document.createElement('div'); empty.className = 'pdf-empty'; empty.textContent = 'Нет записей'; dayBlock.appendChild(empty);
     } else {
       dayAppointments.forEach(appt => {
-        const slot = document.createElement('div');
-        slot.className = 'pdf-slot';
-        slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`;
-        dayBlock.appendChild(slot);
+        const slot = document.createElement('div'); slot.className = 'pdf-slot';
+        slot.innerHTML = `<strong>${appt.time}</strong> — ${appt.name}`; dayBlock.appendChild(slot);
       });
     }
-    
     pdfContainer.appendChild(dayBlock);
   }
 
-  const opt = {
-    margin:       5,
-    filename:     `Raspisanie_${monthNames[month]}_${year}.pdf`,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { scale: 2 },
-    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  };
-
+  const opt = { margin: 5, filename: `Raspisanie_${monthNames[month]}_${year}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
   pdfContainer.style.display = 'block';
-  html2pdf().set(opt).from(pdfContainer).save().then(() => {
-    pdfContainer.style.display = 'none';
-  });
+  html2pdf().set(opt).from(pdfContainer).save().then(() => { pdfContainer.style.display = 'none'; });
 }
 
-// Запускаем инициализацию
-init();
+// ==== ЗАПУСК ====
+window.onload = function() {
+  renderWeek();
+  renderGrid();
+  loadFromSheet();
+};
 </script>
 </body>
 </html>
