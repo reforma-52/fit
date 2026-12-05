@@ -326,6 +326,7 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
+      // ПОЛЕ СУММА
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -337,6 +338,7 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
+      // ПОЛЕ ЛЮДИ (ТЕПЕРЬ РАБОТАЕТ ТОЧНО ТАК ЖЕ, КАК СУММА)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
@@ -344,25 +346,11 @@ function renderGrid(){
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      // Автосохранение при вводе с задержкой
-      let peopleTimer;
-      peopleInput.oninput = () => {
-        clearTimeout(peopleTimer);
-        peopleTimer = setTimeout(() => {
-          item.people = peopleInput.value ? Number(peopleInput.value) : '';
-          saveData();
-        }, 1000);
-      };
-      
-      // Мгновенное сохранение при потере фокуса
       peopleInput.onblur = () => {
-        clearTimeout(peopleTimer);
         item.people = peopleInput.value ? Number(peopleInput.value) : '';
         saveData();
         renderStats();
       };
-      
-      peopleInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); peopleInput.blur(); } };
       
       peopleWrap.appendChild(peopleInput);
       peopleWrap.appendChild(document.createTextNode(' чел.'));
