@@ -164,7 +164,6 @@ async function loadFromSheet() {
   }
 }
 
-// ====== ИСПРАВЛЕННАЯ ФУНКЦИЯ СОХРАНЕНИЯ ======
 function saveData() {
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
   
@@ -327,7 +326,6 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
-      // Сумма
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -339,7 +337,6 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // Люди (ИСПРАВЛЕНО)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
@@ -347,12 +344,14 @@ function renderGrid(){
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      // ДОБАВЛЕН ВЫЗОВ saveData()
-      peopleInput.onblur = () => { 
-        item.people = peopleInput.value ? Number(peopleInput.value) : ''; 
-        saveData(); 
-        renderStats(); 
+      // Обработка ввода людей (теперь срабатывает и по Enter)
+      const updatePeople = () => {
+        item.people = peopleInput.value ? Number(peopleInput.value) : '';
+        saveData();
+        renderStats();
       };
+      peopleInput.onblur = updatePeople;
+      peopleInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); peopleInput.blur(); } };
       
       peopleWrap.appendChild(peopleInput);
       peopleWrap.appendChild(document.createTextNode(' чел.'));
