@@ -339,7 +339,7 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // Люди
+      // Люди (ИСПРАВЛЕНО)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
@@ -347,7 +347,7 @@ function renderGrid(){
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      // СОХРАНЕНИЕ ЛЮДЕЙ (обновляет данные и отправляет на сервер)
+      // ДОБАВЛЕН ВЫЗОВ saveData()
       peopleInput.onblur = () => { 
         item.people = peopleInput.value ? Number(peopleInput.value) : ''; 
         saveData(); 
