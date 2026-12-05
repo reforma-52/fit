@@ -169,7 +169,6 @@ async function saveData() {
   status.textContent = 'Сохранение...';
 
   try {
-    // Отправляем данные как форму (form-urlencoded), Google это любит
     const formData = new URLSearchParams();
     formData.append('payload', JSON.stringify(data));
 
@@ -345,7 +344,7 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // ЛЮДИ (с защитой от сбоев на iPhone)
+      // ЛЮДИ (ТЕПЕРЬ РАБОТАЕТ ТОЧНО ТАК ЖЕ)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
@@ -353,21 +352,10 @@ function renderGrid(){
       peopleInput.type = 'text'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      let timer;
-      peopleInput.oninput = () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          item.people = peopleInput.value;
-          saveData();
-          renderStats();
-        }, 1000); 
-      };
-
-      peopleInput.onchange = () => {
-        clearTimeout(timer);
-        item.people = peopleInput.value;
-        saveData();
-        renderStats();
+      peopleInput.onchange = () => { 
+        item.people = peopleInput.value; 
+        saveData(); 
+        renderStats(); 
       };
       
       peopleWrap.appendChild(peopleInput);
