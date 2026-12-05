@@ -60,7 +60,6 @@
   .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
-  
   .stats-menu { display:flex; gap:10px; margin-bottom:15px; }
   .stats-btn { flex:1; padding:10px; text-align:center; border-radius:10px; font-weight:600; font-size:14px; background:#fff; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
   .stats-btn.active { background:#1a1a2e; color:#fff; }
@@ -77,12 +76,9 @@
   .stat-row .day-name { color:#1a1a2e; font-weight:600; }
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
-  
-  /* Стили для графика и фильтра */
   .filter-box { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); margin-bottom:15px; }
   .filter-box select { width:100%; padding:12px; border:1px solid #dfe3ea; border-radius:10px; font-size:15px; font-family:inherit; color:#1a1a2e; background:#fafbfc; outline:none; }
   .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
-  
   .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
   .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
@@ -145,25 +141,15 @@ let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
 let data = []; 
 let chartInstance = null; 
-let statsTab = 'finance'; // 'finance' или 'attendance'
-let selectedGroup = ''; // Выбранная группа для графика
+let statsTab = 'finance'; 
+let selectedGroup = ''; 
 const $ = id => document.getElementById(id);
 let syncTimeout;
 
-function getMonday(d){
-  const x = new Date(d); x.setHours(0,0,0,0);
-  const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x;
-}
-function fmt(d){
-  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
-  return `${y}-${m}-${dd}`;
-}
+function getMonday(d){ const x = new Date(d); x.setHours(0,0,0,0); const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
+function fmt(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-function timeToMinutes(timeStr) {
-  if (!timeStr) return 0;
-  const [h, m] = timeStr.split(':').map(Number);
-  return h * 60 + m;
-}
+function timeToMinutes(timeStr) { if (!timeStr) return 0; const [h, m] = timeStr.split(':').map(Number); return h * 60 + m; }
 
 async function loadFromSheet() {
   try {
@@ -178,14 +164,21 @@ async function loadFromSheet() {
   }
 }
 
+// ====== ИСПРАВЛЕННАЯ ФУНКЦИЯ СОХРАНЕНИЯ ======
 function saveData() {
+  // 1. Мгновенно сохраняем локально
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
+  
+  // 2. Показываем статус
   const status = $('syncStatus');
   status.classList.add('show');
   status.textContent = 'Сохранение...';
+
+  // 3. Отправляем на сервер
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     try {
+      // Важно: мы отправляем именно текущий массив data, в котором уже есть поле people
       await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -338,6 +331,7 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
+      // Сумма
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -349,13 +343,21 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
+      // Люди
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
       const peopleInput = document.createElement('input');
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
-      peopleInput.onblur = () => { item.people = peopleInput.value ? Number(peopleInput.value) : ''; saveData(); renderStats(); };
+      
+      // СОХРАНЕНИЕ ЛЮДЕЙ
+      peopleInput.onblur = () => { 
+        item.people = peopleInput.value ? Number(peopleInput.value) : ''; 
+        saveData(); 
+        renderStats(); 
+      };
+      
       peopleWrap.appendChild(peopleInput);
       peopleWrap.appendChild(document.createTextNode(' чел.'));
       detailsWrap.appendChild(peopleWrap);
@@ -402,10 +404,8 @@ function renderWeekView(){
   }
 }
 
-// ===== СТАТИСТИКА С ПОДВКЛАДКАМИ =====
 function renderStats(){
   const container = $('statsContent'); container.innerHTML = '';
-  
   const menu = document.createElement('div');
   menu.className = 'stats-menu';
   menu.innerHTML = `
@@ -414,17 +414,11 @@ function renderStats(){
   `;
   container.appendChild(menu);
 
-  if (statsTab === 'finance') {
-    renderFinanceStats(container);
-  } else {
-    renderAttendanceStats(container);
-  }
+  if (statsTab === 'finance') { renderFinanceStats(container); } 
+  else { renderAttendanceStats(container); }
 }
 
-window.setStatsTab = function(tab) {
-  statsTab = tab;
-  renderStats();
-}
+window.setStatsTab = function(tab) { statsTab = tab; renderStats(); }
 
 function renderFinanceStats(container) {
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -477,10 +471,7 @@ function renderFinanceStats(container) {
 }
 
 function renderAttendanceStats(container) {
-  // Собираем список уникальных групп (имен)
   const groups = [...new Set(data.filter(s => s.name).map(s => s.name))].sort();
-  
-  // Блок с фильтром
   const filterBox = document.createElement('div');
   filterBox.className = 'filter-box';
   filterBox.innerHTML = `
@@ -492,41 +483,26 @@ function renderAttendanceStats(container) {
   `;
   container.appendChild(filterBox);
 
-  // Обработчик выбора группы
-  $('groupSelect').onchange = (e) => {
-    selectedGroup = e.target.value;
-    renderStats(); // Перерисовываем график
-  };
+  $('groupSelect').onchange = (e) => { selectedGroup = e.target.value; renderStats(); };
 
-  // Фильтруем данные по группе и текущему месяцу
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();
   const currentMonthStr = `${year}-${String(month+1).padStart(2,'0')}`;
 
   let filteredData = data.filter(s => s.date.startsWith(currentMonthStr) && s.people);
-  if (selectedGroup) {
-    filteredData = filteredData.filter(s => s.name === selectedGroup);
-  }
+  if (selectedGroup) filteredData = filteredData.filter(s => s.name === selectedGroup);
 
-  // Группируем по датам
   const dateGroups = {};
   filteredData.forEach(s => {
     if (!dateGroups[s.date]) dateGroups[s.date] = 0;
     dateGroups[s.date] += Number(s.people);
   });
 
-  // Сортируем даты
   const sortedDates = Object.keys(dateGroups).sort();
-  
-  // Подготовка данных для графика
-  const labels = sortedDates.map(d => {
-    const parts = d.split('-');
-    return `${parts[2]}.${parts[1]}`; // Формат ДД.ММ
-  });
+  const labels = sortedDates.map(d => { const parts = d.split('-'); return `${parts[2]}.${parts[1]}`; });
   const values = sortedDates.map(d => dateGroups[d]);
 
-  // Контейнер для графика
   const chartContainer = document.createElement('div');
   chartContainer.className = 'chart-container';
   chartContainer.innerHTML = `
@@ -540,7 +516,6 @@ function renderAttendanceStats(container) {
   `;
   container.appendChild(chartContainer);
 
-  // Вывод детальной информации под графиком
   if (sortedDates.length > 0) {
     const detailsEl = $('chartDetails');
     detailsEl.innerHTML = sortedDates.map(d => {
@@ -552,9 +527,7 @@ function renderAttendanceStats(container) {
     }).join('');
   }
 
-  // Рисуем график
   if (chartInstance) chartInstance.destroy(); 
-  
   const ctx = $('attendanceChart').getContext('2d');
   chartInstance = new Chart(ctx, {
     type: 'bar',
@@ -568,13 +541,7 @@ function renderAttendanceStats(container) {
         barPercentage: 0.6
       }]
     },
-    options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, ticks: { stepSize: 1 } }
-      }
-    }
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
 }
 
