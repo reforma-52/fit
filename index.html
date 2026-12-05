@@ -144,54 +144,62 @@ let chartInstance = null;
 let statsTab = 'finance'; 
 let selectedGroup = ''; 
 const $ = id => document.getElementById(id);
-let syncTimeout;
 
 function getMonday(d){ const x = new Date(d); x.setHours(0,0,0,0); const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
 function fmt(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 function timeToMinutes(timeStr) { if (!timeStr) return 0; const [h, m] = timeStr.split(':').map(Number); return h * 60 + m; }
 
+// Загрузка данных из таблицы
 async function loadFromSheet() {
   try {
     const res = await fetch(GAS_URL);
     data = await res.json();
-    localStorage.setItem('fitTrainerData', JSON.stringify(data)); // Сохраняем локально
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
-    const local = localStorage.getItem('fitTrainerData');
-    if (local) data = JSON.parse(local);
-    renderWeek(); renderGrid(); renderWeekView(); renderStats();
+    alert("Не удалось загрузить данные из таблицы.");
   }
 }
 
-async function saveData() {
-  localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  
+// Умное сохранение одной записи
+async function syncItem(item, action) {
   const status = $('syncStatus');
   status.classList.add('show');
   status.textContent = 'Сохранение...';
 
-  clearTimeout(syncTimeout);
-  syncTimeout = setTimeout(async () => {
-    try {
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(data)
-      });
-      const result = await res.json();
-      if (result.status === 'error') {
-        status.textContent = 'Ошибка: ' + result.message;
-      } else {
-        status.textContent = 'Сохранено ✓';
-      }
-      setTimeout(() => status.classList.remove('show'), 2000);
-    } catch(e) {
-      status.textContent = 'Ошибка сети';
-      setTimeout(() => status.classList.remove('show'), 2000);
-    }
-  }, 500);
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, item: item })
+    });
+    status.textContent = 'Сохранено ✓';
+    setTimeout(() => status.classList.remove('show'), 1500);
+  } catch(e) {
+    status.textContent = 'Ошибка сети!';
+    setTimeout(() => status.classList.remove('show'), 2000);
+  }
+}
+
+// Удаление записи
+async function deleteItem(id) {
+  const status = $('syncStatus');
+  status.classList.add('show');
+  status.textContent = 'Удаление...';
+
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'delete', id: id })
+    });
+    status.textContent = 'Удалено ✓';
+    setTimeout(() => status.classList.remove('show'), 1500);
+  } catch(e) {
+    status.textContent = 'Ошибка сети!';
+    setTimeout(() => status.classList.remove('show'), 2000);
+  }
 }
 
 function addTemplate() {
@@ -216,12 +224,14 @@ function addTemplate() {
       const dateStr = fmt(d);
       const exists = data.some(s => s.date === dateStr && s.time === time);
       if (!exists) {
-        data.push({ id: 's' + Date.now() + Math.random().toString(36).slice(2,5), date: dateStr, time: time, name: name, price: '', people: '' });
+        const newItem = { id: 's' + Date.now() + Math.random().toString(36).slice(2,5), date: dateStr, time: time, name: name, price: '', people: '' };
+        data.push(newItem);
+        syncItem(newItem, 'create');
         addedCount++;
       }
     }
   }
-  if (addedCount > 0) { saveData(); renderGrid(); alert(`Добавлено ${addedCount} записей.`); } 
+  if (addedCount > 0) { renderGrid(); alert(`Добавлено ${addedCount} записей.`); } 
   else { alert('На эти дни уже есть записи.'); }
 }
 
@@ -288,9 +298,9 @@ function renderGrid(){
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
     timeInput.onchange = () => {
       const newTime = timeInput.value; if (!newTime) return;
-      if (isExisting) item.time = newTime;
-      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '', people: '' }; data.push(item); }
-      saveData(); renderGrid();
+      if (isExisting) { item.time = newTime; syncItem(item, 'update'); }
+      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '', people: '' }; data.push(item); syncItem(item, 'create'); }
+      renderGrid();
     };
     slotEl.appendChild(timeInput);
 
@@ -302,11 +312,11 @@ function renderGrid(){
     nameInput.onblur = () => {
       const newName = nameInput.value.trim();
       if (newName) {
-        if (isExisting) item.name = newName;
-        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '', people: '' }; data.push(item); }
-        saveData(); renderGrid(); renderWeek(); 
+        if (isExisting) { item.name = newName; syncItem(item, 'update'); }
+        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '', people: '' }; data.push(item); syncItem(item, 'create'); }
+        renderGrid(); renderWeek(); 
       } else {
-        if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
+        if (isExisting) { data = data.filter(s => s.id !== item.id); deleteItem(item.id); renderWeek(); renderGrid(); }
       }
     };
     nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
@@ -321,7 +331,7 @@ function renderGrid(){
 
       const delBtn = document.createElement('button');
       delBtn.className = 'del'; delBtn.innerHTML = '×';
-      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
+      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); deleteItem(item.id); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
       slotEl.appendChild(delBtn);
     } else {
       slotEl.appendChild(document.createElement('div')).style.width = '26px';
@@ -331,43 +341,26 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
-      // ПОЛЕ СУММА
+      // СУММА
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      priceInput.onchange = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
-      priceInput.onblur = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
+      priceInput.onchange = () => { item.price = priceInput.value ? priceInput.value : ''; syncItem(item, 'update'); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // ПОЛЕ ЛЮДИ (ТЕПЕРЬ С АВТОСОХРАНЕНИЕМ ПРИ ВВОДЕ)
+      // ЛЮДИ
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
       const peopleInput = document.createElement('input');
       peopleInput.type = 'text'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
-      
-      let peopleTimer;
-      peopleInput.oninput = () => {
-        clearTimeout(peopleTimer);
-        peopleTimer = setTimeout(() => {
-          item.people = peopleInput.value;
-          saveData();
-        }, 1000); // Сохраняем через 1 секунду после окончания ввода
-      };
-      
-      peopleInput.onchange = () => {
-        clearTimeout(peopleTimer);
-        item.people = peopleInput.value;
-        saveData();
-        renderStats();
-      };
-      
+      peopleInput.onchange = () => { item.people = peopleInput.value ? peopleInput.value : ''; syncItem(item, 'update'); renderStats(); };
       peopleWrap.appendChild(peopleInput);
       peopleWrap.appendChild(document.createTextNode(' чел.'));
       detailsWrap.appendChild(peopleWrap);
