@@ -79,7 +79,7 @@
   .filter-box { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); margin-bottom:15px; }
   .filter-box select { width:100%; padding:12px; border:1px solid #dfe3ea; border-radius:10px; font-size:15px; font-family:inherit; color:#1a1a2e; background:#fafbfc; outline:none; }
   .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
-  .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
+  .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; max-width: 90%; text-align: center;}
   .sync-status.show { opacity:1; }
   .sync-status.error { background:#e94560 !important; }
   .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
@@ -158,61 +158,38 @@ async function loadFromSheet() {
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
-    alert("Не удалось загрузить данные из таблицы.");
   }
 }
 
-async function syncItem(item, action) {
+async function saveData() {
+  localStorage.setItem('fitTrainerData', JSON.stringify(data));
+  
   const status = $('syncStatus');
-  status.classList.add('show');
-  status.classList.remove('error');
+  status.className = 'sync-status show';
   status.textContent = 'Сохранение...';
 
   try {
     const res = await fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: action, item: item })
+      body: JSON.stringify(data)
     });
     const result = await res.json();
     
     if (result.status === 'error') {
+      status.className = 'sync-status show error';
       status.textContent = 'Ошибка: ' + result.message;
-      status.classList.add('error');
+      setTimeout(() => status.classList.remove('show'), 5000);
     } else {
+      status.className = 'sync-status show';
       status.textContent = 'Сохранено ✓';
+      setTimeout(() => status.classList.remove('show'), 2000);
     }
   } catch(e) {
+    status.className = 'sync-status show error';
     status.textContent = 'Ошибка сети!';
-    status.classList.add('error');
+    setTimeout(() => status.classList.remove('show'), 4000);
   }
-  setTimeout(() => status.classList.remove('show'), 2500);
-}
-
-async function deleteItem(id) {
-  const status = $('syncStatus');
-  status.classList.add('show');
-  status.classList.remove('error');
-  status.textContent = 'Удаление...';
-
-  try {
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'delete', id: id })
-    });
-    const result = await res.json();
-    if (result.status === 'error') {
-      status.textContent = 'Ошибка: ' + result.message;
-      status.classList.add('error');
-    } else {
-      status.textContent = 'Удалено ✓';
-    }
-  } catch(e) {
-    status.textContent = 'Ошибка сети!';
-    status.classList.add('error');
-  }
-  setTimeout(() => status.classList.remove('show'), 2500);
 }
 
 function addTemplate() {
@@ -237,14 +214,12 @@ function addTemplate() {
       const dateStr = fmt(d);
       const exists = data.some(s => s.date === dateStr && s.time === time);
       if (!exists) {
-        const newItem = { id: 's' + Date.now() + Math.random().toString(36).slice(2,5), date: dateStr, time: time, name: name, price: '', people: '' };
-        data.push(newItem);
-        syncItem(newItem, 'create');
+        data.push({ id: 's' + Date.now() + Math.random().toString(36).slice(2,5), date: dateStr, time: time, name: name, price: '', people: '' });
         addedCount++;
       }
     }
   }
-  if (addedCount > 0) { renderGrid(); alert(`Добавлено ${addedCount} записей.`); } 
+  if (addedCount > 0) { saveData(); renderGrid(); alert(`Добавлено ${addedCount} записей.`); } 
   else { alert('На эти дни уже есть записи.'); }
 }
 
@@ -311,9 +286,9 @@ function renderGrid(){
     timeInput.type = 'time'; timeInput.className = 'time-input'; timeInput.value = item.time;
     timeInput.onchange = () => {
       const newTime = timeInput.value; if (!newTime) return;
-      if (isExisting) { item.time = newTime; syncItem(item, 'update'); }
-      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '', people: '' }; data.push(item); syncItem(item, 'create'); }
-      renderGrid();
+      if (isExisting) item.time = newTime;
+      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '', people: '' }; data.push(item); }
+      saveData(); renderGrid();
     };
     slotEl.appendChild(timeInput);
 
@@ -325,11 +300,11 @@ function renderGrid(){
     nameInput.onblur = () => {
       const newName = nameInput.value.trim();
       if (newName) {
-        if (isExisting) { item.name = newName; syncItem(item, 'update'); }
-        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '', people: '' }; data.push(item); syncItem(item, 'create'); }
-        renderGrid(); renderWeek(); 
+        if (isExisting) item.name = newName;
+        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '', people: '' }; data.push(item); }
+        saveData(); renderGrid(); renderWeek(); 
       } else {
-        if (isExisting) { data = data.filter(s => s.id !== item.id); deleteItem(item.id); renderWeek(); renderGrid(); }
+        if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
       }
     };
     nameInput.onkeydown = (e) => { if (e.key === 'Enter') nameInput.blur(); };
@@ -344,7 +319,7 @@ function renderGrid(){
 
       const delBtn = document.createElement('button');
       delBtn.className = 'del'; delBtn.innerHTML = '×';
-      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); deleteItem(item.id); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
+      delBtn.onclick = () => { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); renderWeekView(); renderStats(); };
       slotEl.appendChild(delBtn);
     } else {
       slotEl.appendChild(document.createElement('div')).style.width = '26px';
@@ -361,7 +336,7 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      priceInput.onchange = () => { item.price = priceInput.value ? priceInput.value : ''; syncItem(item, 'update'); renderGrid(); renderStats(); };
+      priceInput.onchange = () => { item.price = priceInput.value; saveData(); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
@@ -379,15 +354,15 @@ function renderGrid(){
         clearTimeout(timer);
         timer = setTimeout(() => {
           item.people = peopleInput.value;
-          syncItem(item, 'update');
+          saveData();
           renderStats();
-        }, 1000); // Ждем 1 секунду после окончания ввода
+        }, 1000); 
       };
 
       peopleInput.onchange = () => {
         clearTimeout(timer);
         item.people = peopleInput.value;
-        syncItem(item, 'update');
+        saveData();
         renderStats();
       };
       
