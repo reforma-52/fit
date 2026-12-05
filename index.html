@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#1a1a2e">
 <title>FitTrainer — Запись клиентов</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#e8eaef; color:#1a1a2e; min-height:100vh; padding-bottom:20px; }
@@ -47,11 +46,10 @@
   .status.pending { background:#fff4e0; color:#d18b00; }
   .slot .del { background:none; border:none; color:#c3c7d1; font-size:20px; cursor:pointer; padding:4px 2px 4px 6px; line-height:1; }
   .slot .del:active { color:#e94560; }
-  .slot-details { display:flex; gap:8px; width:100%; margin-top:8px; }
-  .input-wrap { display:flex; align-items:center; gap:4px; background:#f4f6fa; padding:6px 10px; border-radius:8px; flex:1; }
-  .input-wrap span { font-size:11px; color:#8a90a2; font-weight:600; white-space:nowrap; }
-  .input-wrap input { border:none; background:transparent; font-size:13px; font-weight:700; color:#1a1a2e; outline:none; width:100%; font-family:inherit; }
-  .input-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:11px; }
+  .price-wrap { display:flex; align-items:center; gap:4px; background:#f4f6fa; padding:4px 10px; border-radius:8px; margin-top:8px; width:100%; }
+  .price-wrap span { font-size:12px; color:#8a90a2; font-weight:600; }
+  .price-wrap input { border:none; background:transparent; font-size:14px; font-weight:700; color:#1a1a2e; outline:none; width:80px; font-family:inherit; }
+  .price-wrap input::placeholder { color:#c3c7d1; font-weight:400; font-size:12px; }
   .week-view, .stats-view { padding:18px; }
   .week-day-block { margin-bottom:18px; }
   .week-day-title { font-size:14px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
@@ -60,9 +58,6 @@
   .week-slot .time { font-size:14px; font-weight:700; min-width:48px; }
   .week-slot .name { flex:1; font-size:14px; font-weight:600; }
   .empty-day { color:#8a90a2; font-size:13px; font-style:italic; padding:8px 0; }
-  .stats-menu { display:flex; gap:10px; margin-bottom:15px; }
-  .stats-btn { flex:1; padding:10px; text-align:center; border-radius:10px; font-weight:600; font-size:14px; background:#fff; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
-  .stats-btn.active { background:#1a1a2e; color:#fff; }
   .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
   .stat-card { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); text-align:center; display: flex; flex-direction: column; justify-content: center; }
   .stat-card .label { font-size:11px; color:#8a90a2; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
@@ -76,12 +71,8 @@
   .stat-row .day-name { color:#1a1a2e; font-weight:600; }
   .stat-row .day-sum { font-weight:700; }
   .stat-row .day-sum.empty { color:#c3c7d1; }
-  .filter-box { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); margin-bottom:15px; }
-  .filter-box select { width:100%; padding:12px; border:1px solid #dfe3ea; border-radius:10px; font-size:15px; font-family:inherit; color:#1a1a2e; background:#fafbfc; outline:none; }
-  .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
-  .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; max-width: 90%; text-align: center;}
+  .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
-  .sync-status.error { background:#e94560 !important; }
   .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
   .btn-pdf:active { transform: scale(0.98); }
   #pdf-template { display: none; padding: 10mm; font-family: Arial, sans-serif; color: #000; background: #fff; }
@@ -141,15 +132,23 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbw8SuNPEz-RgX5HoPXECarm
 let weekStart = getMonday(new Date());
 let selectedDate = fmt(new Date());
 let data = []; 
-let chartInstance = null; 
-let statsTab = 'finance'; 
-let selectedGroup = ''; 
 const $ = id => document.getElementById(id);
+let syncTimeout;
 
-function getMonday(d){ const x = new Date(d); x.setHours(0,0,0,0); const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
-function fmt(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
+function getMonday(d){
+  const x = new Date(d); x.setHours(0,0,0,0);
+  const day = (x.getDay()+6)%7; x.setDate(x.getDate()-day); return x;
+}
+function fmt(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-function timeToMinutes(timeStr) { if (!timeStr) return 0; const [h, m] = timeStr.split(':').map(Number); return h * 60 + m; }
+function timeToMinutes(timeStr) {
+  if (!timeStr) return 0;
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
+}
 
 async function loadFromSheet() {
   try {
@@ -158,57 +157,56 @@ async function loadFromSheet() {
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
+    const local = localStorage.getItem('fitTrainerData');
+    if (local) data = JSON.parse(local);
+    renderWeek(); renderGrid(); renderWeekView(); renderStats();
   }
 }
 
-async function saveData() {
+function saveData() {
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
-  
   const status = $('syncStatus');
-  status.className = 'sync-status show';
+  status.classList.add('show');
   status.textContent = 'Сохранение...';
-
-  try {
-    // Отправляем данные как форму (form-urlencoded), Google это любит
-    const formData = new URLSearchParams();
-    formData.append('payload', JSON.stringify(data));
-
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      body: formData
-    });
-    
-    const result = await res.json();
-    
-    if (result.status === 'error') {
-      status.className = 'sync-status show error';
-      status.textContent = 'Ошибка: ' + result.message;
-      setTimeout(() => status.classList.remove('show'), 5000);
-    } else {
-      status.className = 'sync-status show';
+  clearTimeout(syncTimeout);
+  syncTimeout = setTimeout(async () => {
+    try {
+      await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+      });
       status.textContent = 'Сохранено ✓';
-      setTimeout(() => status.classList.remove('show'), 2000);
+      setTimeout(() => status.classList.remove('show'), 1500);
+    } catch(e) {
+      status.textContent = 'Ошибка сети!';
+      status.style.background = '#e94560';
+      setTimeout(() => { status.classList.remove('show'); status.style.background = '#1a1a2e'; }, 3000);
     }
-  } catch(e) {
-    status.className = 'sync-status show error';
-    status.textContent = 'Ошибка сети!';
-    setTimeout(() => status.classList.remove('show'), 4000);
-  }
+  }, 500);
 }
 
+// ====== ЛОГИКА ШАБЛОНА ======
 function addTemplate() {
   const name = prompt("Введите название группы или имя клиента:");
   if (!name) return;
+
   const daysList = "1 - Пн\n2 - Вт\n3 - Ср\n4 - Чт\n5 - Пт\n6 - Сб\n0 - Вс";
   const dayStr = prompt("Выберите день недели (цифру):\n\n" + daysList);
   if (dayStr === null) return;
+  
   const targetDay = parseInt(dayStr);
-  if (isNaN(targetDay) || targetDay < 0 || targetDay > 6) { alert("Неверный день."); return; }
+  if (isNaN(targetDay) || targetDay < 0 || targetDay > 6) {
+    alert("Неверный день недели. Введите цифру от 0 до 6.");
+    return;
+  }
+
   const time = prompt("Введите время (например, 16:00):", "16:00");
   if (!time) return;
 
   const today = new Date();
-  const year = today.getFullYear(); const month = today.getMonth();
+  const year = today.getFullYear();
+  const month = today.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   let addedCount = 0;
 
@@ -218,13 +216,22 @@ function addTemplate() {
       const dateStr = fmt(d);
       const exists = data.some(s => s.date === dateStr && s.time === time);
       if (!exists) {
-        data.push({ id: 's' + Date.now() + Math.random().toString(36).slice(2,5), date: dateStr, time: time, name: name, price: '', people: '' });
+        data.push({
+          id: 's' + Date.now() + Math.random().toString(36).slice(2,5),
+          date: dateStr, time: time, name: name, price: ''
+        });
         addedCount++;
       }
     }
   }
-  if (addedCount > 0) { saveData(); renderGrid(); alert(`Добавлено ${addedCount} записей.`); } 
-  else { alert('На эти дни уже есть записи.'); }
+
+  if (addedCount > 0) {
+    saveData();
+    renderGrid();
+    alert(`Успешно добавлено ${addedCount} записей на текущий месяц.`);
+  } else {
+    alert('На эти дни уже есть записи в это время.');
+  }
 }
 
 window.switchTab = function(tab){
@@ -276,7 +283,7 @@ function renderGrid(){
       const apptEnd = apptStart + 60;
       return apptStart < slotEnd && apptEnd > slotStart;
     });
-    if (!isOverlapping) displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '', people: '' });
+    if (!isOverlapping) displayList.push({ id: null, date: selectedDate, time: h, name: '', price: '' });
   });
 
   displayList.sort((a, b) => a.time.localeCompare(b.time));
@@ -291,7 +298,7 @@ function renderGrid(){
     timeInput.onchange = () => {
       const newTime = timeInput.value; if (!newTime) return;
       if (isExisting) item.time = newTime;
-      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '', people: '' }; data.push(item); }
+      else { item = { id: 's'+Date.now(), date: selectedDate, time: newTime, name: '', price: '' }; data.push(item); }
       saveData(); renderGrid();
     };
     slotEl.appendChild(timeInput);
@@ -305,7 +312,7 @@ function renderGrid(){
       const newName = nameInput.value.trim();
       if (newName) {
         if (isExisting) item.name = newName;
-        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '', people: '' }; data.push(item); }
+        else { item = { id: 's'+Date.now(), date: selectedDate, time: item.time, name: newName, price: '' }; data.push(item); }
         saveData(); renderGrid(); renderWeek(); 
       } else {
         if (isExisting) { data = data.filter(s => s.id !== item.id); saveData(); renderWeek(); renderGrid(); }
@@ -330,51 +337,16 @@ function renderGrid(){
     }
 
     if (item.name) {
-      const detailsWrap = document.createElement('div');
-      detailsWrap.className = 'slot-details';
-      
-      // СУММА
       const priceWrap = document.createElement('div');
-      priceWrap.className = 'input-wrap';
+      priceWrap.className = 'price-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
-      priceInput.onchange = () => { item.price = priceInput.value; saveData(); renderGrid(); renderStats(); };
+      priceInput.onblur = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
-      detailsWrap.appendChild(priceWrap);
-
-      // ЛЮДИ (с защитой от сбоев на iPhone)
-      const peopleWrap = document.createElement('div');
-      peopleWrap.className = 'input-wrap';
-      peopleWrap.innerHTML = '<span>Люди:</span>';
-      const peopleInput = document.createElement('input');
-      peopleInput.type = 'text'; peopleInput.placeholder = '0';
-      peopleInput.value = item.people || '';
-      
-      let timer;
-      peopleInput.oninput = () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          item.people = peopleInput.value;
-          saveData();
-          renderStats();
-        }, 1000); 
-      };
-
-      peopleInput.onchange = () => {
-        clearTimeout(timer);
-        item.people = peopleInput.value;
-        saveData();
-        renderStats();
-      };
-      
-      peopleWrap.appendChild(peopleInput);
-      peopleWrap.appendChild(document.createTextNode(' чел.'));
-      detailsWrap.appendChild(peopleWrap);
-
-      slotEl.appendChild(detailsWrap);
+      slotEl.appendChild(priceWrap);
     }
     grid.appendChild(slotEl);
   });
@@ -407,8 +379,8 @@ function renderWeekView(){
       dayAppointments.forEach(appt => {
         const slot = document.createElement('div'); slot.className = 'week-slot';
         let statusHtml = (appt.price && Number(appt.price) > 0) ? '<span class="status confirmed">Подтв.</span>' : '<span class="status pending">Ожидает</span>';
-        let peopleHtml = appt.people ? `<span style="font-size:12px; color:#8a90a2; margin-left:8px;">${appt.people} чел.</span>` : '';
-        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${peopleHtml}${statusHtml}`;
+        // Убрали вывод суммы (price)
+        slot.innerHTML = `<div class="time">${appt.time}</div><div class="name">${appt.name}</div>${statusHtml}`;
         block.appendChild(slot);
       });
     }
@@ -418,21 +390,6 @@ function renderWeekView(){
 
 function renderStats(){
   const container = $('statsContent'); container.innerHTML = '';
-  const menu = document.createElement('div');
-  menu.className = 'stats-menu';
-  menu.innerHTML = `
-    <div class="stats-btn ${statsTab === 'finance' ? 'active' : ''}" onclick="setStatsTab('finance')">💰 Финансы</div>
-    <div class="stats-btn ${statsTab === 'attendance' ? 'active' : ''}" onclick="setStatsTab('attendance')">📈 Посещаемость</div>
-  `;
-  container.appendChild(menu);
-
-  if (statsTab === 'finance') { renderFinanceStats(container); } 
-  else { renderAttendanceStats(container); }
-}
-
-window.setStatsTab = function(tab) { statsTab = tab; renderStats(); }
-
-function renderFinanceStats(container) {
   const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   const DOW_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
   const todayStr = fmt(new Date());
@@ -440,6 +397,8 @@ function renderFinanceStats(container) {
   const todaySum = data.filter(s => s.date === todayStr && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
   const currentMonth = todayStr.slice(0, 7);
   const monthSum = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price).reduce((acc, s) => acc + Number(s.price), 0);
+  
+  // СЧИТАЕМ ЧАСЫ ТОЛЬКО ТАМ, ГДЕ ЕСТЬ СУММА (ПОДТВЕРЖДЕНО)
   const monthHours = data.filter(s => s.date.startsWith(currentMonth) && s.name && s.price && Number(s.price) > 0).length;
 
   const statsGrid = document.createElement('div'); statsGrid.className = 'stats-grid';
@@ -482,81 +441,6 @@ function renderFinanceStats(container) {
   $('statsNext').onclick = () => { weekStart = addDays(weekStart, 7); renderStats(); };
 }
 
-function renderAttendanceStats(container) {
-  const groups = [...new Set(data.filter(s => s.name).map(s => s.name))].sort();
-  const filterBox = document.createElement('div');
-  filterBox.className = 'filter-box';
-  filterBox.innerHTML = `
-    <label style="font-size:12px; color:#8a90a2; font-weight:600; margin-bottom:8px; display:block;">Выберите группу:</label>
-    <select id="groupSelect">
-      <option value="">Все группы</option>
-      ${groups.map(g => `<option value="${g}" ${selectedGroup === g ? 'selected' : ''}>${g}</option>`).join('')}
-    </select>
-  `;
-  container.appendChild(filterBox);
-
-  $('groupSelect').onchange = (e) => { selectedGroup = e.target.value; renderStats(); };
-
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const currentMonthStr = `${year}-${String(month+1).padStart(2,'0')}`;
-
-  let filteredData = data.filter(s => s.date.startsWith(currentMonthStr) && s.people);
-  if (selectedGroup) filteredData = filteredData.filter(s => s.name === selectedGroup);
-
-  const dateGroups = {};
-  filteredData.forEach(s => {
-    if (!dateGroups[s.date]) dateGroups[s.date] = 0;
-    dateGroups[s.date] += Number(s.people);
-  });
-
-  const sortedDates = Object.keys(dateGroups).sort();
-  const labels = sortedDates.map(d => { const parts = d.split('-'); return `${parts[2]}.${parts[1]}`; });
-  const values = sortedDates.map(d => dateGroups[d]);
-
-  const chartContainer = document.createElement('div');
-  chartContainer.className = 'chart-container';
-  chartContainer.innerHTML = `
-    <h3 style="font-size:14px; margin-bottom:15px; text-align:center; color:#1a1a2e;">
-      ${selectedGroup ? `Посещаемость: ${selectedGroup}` : 'Общая посещаемость'} (${MONTHS_RU[month]})
-    </h3>
-    <canvas id="attendanceChart"></canvas>
-    <div id="chartDetails" style="margin-top:15px; font-size:13px; color:#666; text-align:center;">
-      ${sortedDates.length === 0 ? 'Нет данных о посещаемости за этот месяц.' : ''}
-    </div>
-  `;
-  container.appendChild(chartContainer);
-
-  if (sortedDates.length > 0) {
-    const detailsEl = $('chartDetails');
-    detailsEl.innerHTML = sortedDates.map(d => {
-      const parts = d.split('-');
-      return `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
-        <span>${parts[2]}.${parts[1]}.${parts[0]}</span>
-        <strong>${dateGroups[d]} чел.</strong>
-      </div>`;
-    }).join('');
-  }
-
-  if (chartInstance) chartInstance.destroy(); 
-  const ctx = $('attendanceChart').getContext('2d');
-  chartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: 'Количество человек',
-        data: values,
-        backgroundColor: '#e94560',
-        borderRadius: 6,
-        barPercentage: 0.6
-      }]
-    },
-    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-  });
-}
-
 function generatePDF() {
   const today = new Date();
   const year = today.getFullYear(); const month = today.getMonth();
@@ -594,8 +478,6 @@ function generatePDF() {
   pdfContainer.style.display = 'block';
   html2pdf().set(opt).from(pdfContainer).save().then(() => { pdfContainer.style.display = 'none'; });
 }
-
-const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
 loadFromSheet();
 </script>
