@@ -81,7 +81,6 @@
   .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
-  .sync-status.error { background:#e94560 !important; }
   .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
   .btn-pdf:active { transform: scale(0.98); }
   #pdf-template { display: none; padding: 10mm; font-family: Arial, sans-serif; color: #000; background: #fff; }
@@ -156,6 +155,7 @@ async function loadFromSheet() {
   try {
     const res = await fetch(GAS_URL);
     data = await res.json();
+    localStorage.setItem('fitTrainerData', JSON.stringify(data)); // Сохраняем локально
     renderWeek(); renderGrid(); renderWeekView(); renderStats();
   } catch(e) {
     console.error('Ошибка загрузки', e);
@@ -170,7 +170,6 @@ async function saveData() {
   
   const status = $('syncStatus');
   status.classList.add('show');
-  status.classList.remove('error');
   status.textContent = 'Сохранение...';
 
   clearTimeout(syncTimeout);
@@ -182,20 +181,17 @@ async function saveData() {
         body: JSON.stringify(data)
       });
       const result = await res.json();
-      
       if (result.status === 'error') {
         status.textContent = 'Ошибка: ' + result.message;
-        status.classList.add('error');
       } else {
         status.textContent = 'Сохранено ✓';
       }
-      setTimeout(() => status.classList.remove('show'), 2500);
+      setTimeout(() => status.classList.remove('show'), 2000);
     } catch(e) {
-      status.textContent = 'Ошибка сети!';
-      status.classList.add('error');
-      setTimeout(() => status.classList.remove('show'), 3000);
+      status.textContent = 'Ошибка сети';
+      setTimeout(() => status.classList.remove('show'), 2000);
     }
-  }, 300);
+  }, 500);
 }
 
 function addTemplate() {
@@ -342,22 +338,32 @@ function renderGrid(){
       const priceInput = document.createElement('input');
       priceInput.type = 'number'; priceInput.placeholder = '0';
       priceInput.value = item.price || '';
+      priceInput.onchange = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
       priceInput.onblur = () => { item.price = priceInput.value ? Number(priceInput.value) : ''; saveData(); renderGrid(); renderStats(); };
       priceWrap.appendChild(priceInput);
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // ПОЛЕ ЛЮДИ (ИДЕНТИЧНО СУММЕ)
+      // ПОЛЕ ЛЮДИ (ТЕПЕРЬ С АВТОСОХРАНЕНИЕМ ПРИ ВВОДЕ)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
       const peopleInput = document.createElement('input');
-      // Делаем тип text, чтобы избежать сбоев при сохранении
       peopleInput.type = 'text'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      peopleInput.onblur = () => {
-        item.people = peopleInput.value ? peopleInput.value : '';
+      let peopleTimer;
+      peopleInput.oninput = () => {
+        clearTimeout(peopleTimer);
+        peopleTimer = setTimeout(() => {
+          item.people = peopleInput.value;
+          saveData();
+        }, 1000); // Сохраняем через 1 секунду после окончания ввода
+      };
+      
+      peopleInput.onchange = () => {
+        clearTimeout(peopleTimer);
+        item.people = peopleInput.value;
         saveData();
         renderStats();
       };
