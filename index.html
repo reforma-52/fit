@@ -81,6 +81,7 @@
   .chart-container { background:#fff; padding:15px; border-radius:16px; box-shadow:0 2px 8px rgba(20,25,45,.06); }
   .sync-status { position:fixed; bottom:20px; right:20px; background:#1a1a2e; color:#fff; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:100; }
   .sync-status.show { opacity:1; }
+  .sync-status.error { background:#e94560 !important; }
   .btn-pdf { background: #e94560; color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3); }
   .btn-pdf:active { transform: scale(0.98); }
   #pdf-template { display: none; padding: 10mm; font-family: Arial, sans-serif; color: #000; background: #fff; }
@@ -164,29 +165,37 @@ async function loadFromSheet() {
   }
 }
 
-function saveData() {
+async function saveData() {
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
   
   const status = $('syncStatus');
   status.classList.add('show');
+  status.classList.remove('error');
   status.textContent = 'Сохранение...';
 
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     try {
-      await fetch(GAS_URL, {
+      const res = await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(data)
       });
-      status.textContent = 'Сохранено ✓';
-      setTimeout(() => status.classList.remove('show'), 1500);
+      const result = await res.json();
+      
+      if (result.status === 'error') {
+        status.textContent = 'Ошибка: ' + result.message;
+        status.classList.add('error');
+      } else {
+        status.textContent = 'Сохранено ✓';
+      }
+      setTimeout(() => status.classList.remove('show'), 2500);
     } catch(e) {
       status.textContent = 'Ошибка сети!';
-      status.style.background = '#e94560';
-      setTimeout(() => { status.classList.remove('show'); status.style.background = '#1a1a2e'; }, 3000);
+      status.classList.add('error');
+      setTimeout(() => status.classList.remove('show'), 3000);
     }
-  }, 500);
+  }, 300);
 }
 
 function addTemplate() {
@@ -326,7 +335,6 @@ function renderGrid(){
       const detailsWrap = document.createElement('div');
       detailsWrap.className = 'slot-details';
       
-      // ПОЛЕ СУММА
       const priceWrap = document.createElement('div');
       priceWrap.className = 'input-wrap';
       priceWrap.innerHTML = '<span>Сумма:</span>';
@@ -338,16 +346,16 @@ function renderGrid(){
       priceWrap.appendChild(document.createTextNode(' ₽'));
       detailsWrap.appendChild(priceWrap);
 
-      // ПОЛЕ ЛЮДИ (ТЕПЕРЬ РАБОТАЕТ ТОЧНО ТАК ЖЕ, КАК СУММА)
       const peopleWrap = document.createElement('div');
       peopleWrap.className = 'input-wrap';
       peopleWrap.innerHTML = '<span>Люди:</span>';
       const peopleInput = document.createElement('input');
-      peopleInput.type = 'number'; peopleInput.placeholder = '0';
+      // ВАЖНО: тип text, чтобы сохранялось как строка
+      peopleInput.type = 'text'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
       peopleInput.onblur = () => {
-        item.people = peopleInput.value ? Number(peopleInput.value) : '';
+        item.people = peopleInput.value ? peopleInput.value : '';
         saveData();
         renderStats();
       };
