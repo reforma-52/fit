@@ -344,13 +344,24 @@ function renderGrid(){
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      // Обработка ввода людей (теперь срабатывает и по Enter)
-      const updatePeople = () => {
+      // Автосохранение при вводе с задержкой
+      let peopleTimer;
+      peopleInput.oninput = () => {
+        clearTimeout(peopleTimer);
+        peopleTimer = setTimeout(() => {
+          item.people = peopleInput.value ? Number(peopleInput.value) : '';
+          saveData();
+        }, 1000);
+      };
+      
+      // Мгновенное сохранение при потере фокуса
+      peopleInput.onblur = () => {
+        clearTimeout(peopleTimer);
         item.people = peopleInput.value ? Number(peopleInput.value) : '';
         saveData();
         renderStats();
       };
-      peopleInput.onblur = updatePeople;
+      
       peopleInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); peopleInput.blur(); } };
       
       peopleWrap.appendChild(peopleInput);
