@@ -169,11 +169,15 @@ async function saveData() {
   status.textContent = 'Сохранение...';
 
   try {
+    // Отправляем данные как форму (form-urlencoded), Google это любит
+    const formData = new URLSearchParams();
+    formData.append('payload', JSON.stringify(data));
+
     const res = await fetch(GAS_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(data)
+      body: formData
     });
+    
     const result = await res.json();
     
     if (result.status === 'error') {
