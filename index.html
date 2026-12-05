@@ -166,19 +166,15 @@ async function loadFromSheet() {
 
 // ====== ИСПРАВЛЕННАЯ ФУНКЦИЯ СОХРАНЕНИЯ ======
 function saveData() {
-  // 1. Мгновенно сохраняем локально
   localStorage.setItem('fitTrainerData', JSON.stringify(data));
   
-  // 2. Показываем статус
   const status = $('syncStatus');
   status.classList.add('show');
   status.textContent = 'Сохранение...';
 
-  // 3. Отправляем на сервер
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(async () => {
     try {
-      // Важно: мы отправляем именно текущий массив data, в котором уже есть поле people
       await fetch(GAS_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -351,7 +347,7 @@ function renderGrid(){
       peopleInput.type = 'number'; peopleInput.placeholder = '0';
       peopleInput.value = item.people || '';
       
-      // СОХРАНЕНИЕ ЛЮДЕЙ
+      // СОХРАНЕНИЕ ЛЮДЕЙ (обновляет данные и отправляет на сервер)
       peopleInput.onblur = () => { 
         item.people = peopleInput.value ? Number(peopleInput.value) : ''; 
         saveData(); 
